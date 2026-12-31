@@ -30,7 +30,7 @@ ipa:
 
 nativeScript:
 - Spell the name the way it SOUNDS in this option, so that a voice reading the script makes the sounds in ipa. Do not convert the English spelling letter by letter, and do not copy the usual spelling if a voice would read it differently.
-- Indian names: use Devanagari with lang "hi-IN", whichever part of India the name is from. Example: "अनंदु" for /əˈnʌnðuː/. Hindi voices drop an unwritten "a" at the end of a word, so write the final vowel if it should be heard.
+- Indian names: use Devanagari with lang "hi-IN", whichever part of India the name is from. Example: "अनन्दु" for /əˈnʌnðuː/. Write an "n" before another consonant as a half letter (न् or ण्), not as a dot (ं), because some voices skip a syllable when they see the dot. Hindi voices drop an unwritten "a" at the end of a word, so write the final vowel if it should be heard.
 - Other names whose own language uses a non-Latin script, such as Arabic, Japanese, Korean, Chinese, Russian, Greek or Hebrew: use that script and its language code.
 - Names from languages written in Latin letters, such as English, Spanish, Irish, Polish, Vietnamese or Turkish: null.
 - Use only that script. No Latin letters, digits or punctuation.

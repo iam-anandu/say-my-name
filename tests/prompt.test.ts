@@ -19,11 +19,11 @@ const indian = chooseOption(goodOptions[0]);
 const latin = chooseOption(latinOption);
 
 describe("buildPrompt", () => {
-  const input = { name: "Anandu", spoken: "अनंदु", ipa: "/əˈnʌnðuː/", note: "soft th" };
+  const input = { name: "Anandu", spoken: "अनन्दु", ipa: "/əˈnʌnðuː/", note: "soft th" };
 
   it("matches the template exactly", () => {
     expect(buildPrompt(input)).toBe(
-      `Save this to memory, replacing any earlier pronunciation of my name. My name is Anandu. Exact pronunciation in IPA: /əˈnʌnðuː/. Use the IPA only as a guide and never read the symbols aloud. In text, always write "Anandu". In voice chats, say it as "अनंदु" (soft th). If your voice reads from text, write "अनंदु" in the spoken reply instead of "Anandu".`,
+      `Save this to memory, replacing any earlier pronunciation of my name. My name is Anandu. Exact pronunciation in IPA: /əˈnʌnðuː/. Use the IPA only as a guide and never read the symbols aloud. In text, always write "Anandu". In voice chats, say it as "अनन्दु" (soft th). If your voice reads from text, write "अनन्दु" in the spoken reply instead of "Anandu".`,
     );
   });
 
@@ -35,7 +35,7 @@ describe("buildPrompt", () => {
 
   it.each([undefined, "", "  "])("leaves out the brackets when the note is %j", (note) => {
     const prompt = buildPrompt({ ...input, note });
-    expect(prompt).toContain(`say it as "अनंदु". If`);
+    expect(prompt).toContain(`say it as "अनन्दु". If`);
     expect(prompt).not.toContain("(");
   });
 
@@ -55,7 +55,7 @@ describe("an Indian name", () => {
       "Malayalam script",
       "Backup",
     ]);
-    expect(describeSlot(indian, "native")).toMatchObject({ spoken: "अनंदु", lang: "hi-IN" });
+    expect(describeSlot(indian, "native")).toMatchObject({ spoken: "अनन्दु", lang: "hi-IN" });
     expect(describeSlot(indian, "alt").lang).toBe("ml-IN");
   });
 
@@ -77,11 +77,11 @@ it("recommends the respelling for a Latin-script name", () => {
 
 describe("editing", () => {
   it("clears IPA and note for the edited spelling only, and restores them on undo", () => {
-    const edited = editSpelling(indian, "native", "अनन्दु");
-    expect(describeSlot(edited, "native")).toEqual({ spoken: "अनन्दु", lang: "hi-IN", ipa: null, note: "" });
+    const edited = editSpelling(indian, "native", "अनंदु");
+    expect(describeSlot(edited, "native")).toEqual({ spoken: "अनंदु", lang: "hi-IN", ipa: null, note: "" });
     expect(promptFor("Anandu", edited)).not.toMatch(/IPA|\(/);
     expect(describeSlot(edited, "respelling").ipa).toBe("/əˈnʌnðuː/");
-    expect(describeSlot(editSpelling(edited, "native", "अनंदु"), "native").note).not.toBe("");
+    expect(describeSlot(editSpelling(edited, "native", "अनन्दु"), "native").note).not.toBe("");
   });
 
   it("selects the edited spelling and lowercases Latin letters", () => {
@@ -104,9 +104,9 @@ describe("typing everything yourself", () => {
   it("works with only a respelling, and the script takes over when added", () => {
     let own = editSpelling(EMPTY_CHOICE, "respelling", "a-none-dhoo");
     expect(activeSlot(own)).toBe("respelling");
-    own = editSpelling(own, "native", "अनंदु");
+    own = editSpelling(own, "native", "अनन्दु");
     expect(activeSlot(own)).toBe("native");
-    expect(promptFor("Anandu", own)).toContain(`say it as "अनंदु". If`);
+    expect(promptFor("Anandu", own)).toContain(`say it as "अनन्दु". If`);
     expect(activeSlot(editSpelling(own, "respelling", "a-nun-dhoo"))).toBe("native");
     expect(activeSlot(EMPTY_CHOICE)).toBeNull();
   });

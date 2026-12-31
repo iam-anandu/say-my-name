@@ -22,3 +22,11 @@ export function removeSilentH(respelling: string): string {
     vowels === "u" ? "a" : vowels === "a" ? "aa" : vowels,
   );
 }
+
+/**
+ * Writes a Devanagari "n" as a half letter instead of a dot: "अनंदु" becomes "अनन्दु". Both spell
+ * the same sound, but some voices trip over the dot and skip a syllable ("andu").
+ */
+export function writeHalfN(text: string): string {
+  return text.replace(/\u0902(?=[तथदध])/g, "न्").replace(/\u0902(?=[टठडढ])/g, "ण्");
+}

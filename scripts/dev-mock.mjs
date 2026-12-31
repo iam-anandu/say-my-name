@@ -15,10 +15,10 @@ const option = (ipa, hindi, malayalam, respelling, note) => ({
   note,
 });
 const options = [
-  option("/əˈnʌnðuː/", "अनंदु", "അനന്ദു", "a-none-dhoo", "the last part starts like the th in 'this'; stress the middle part"),
-  option("/əˈnʌnɖuː/", "अनंडु", "അനണ്ഡു", "a-none-doo", "hard d as in 'do'; stress the middle part"),
-  option("/ˈɑːnənðuː/", "आनंदु", "ആനന്ദു", "aa-nun-dhoo", "starts with a long a as in 'father'; stress the first part"),
-  option("/əˈnʌnθuː/", "अनंथु", "അനന്ഥു", "a-none-thoo", "the last part starts like the th in 'think'; stress the middle part"),
+  option("/əˈnʌnðuː/", "अनन्दु", "അനന്ദു", "a-none-dhoo", "the last part starts like the th in 'this'; stress the middle part"),
+  option("/əˈnʌnɖuː/", "अनण्डु", "അനണ്ഡു", "a-none-doo", "hard d as in 'do'; stress the middle part"),
+  option("/ˈɑːnənðuː/", "आनन्दु", "ആനന്ദു", "aa-nun-dhoo", "starts with a long a as in 'father'; stress the first part"),
+  option("/əˈnʌnθuː/", "अनन्थु", "അനന്ഥു", "a-none-thoo", "the last part starts like the th in 'think'; stress the middle part"),
 ];
 
 const server = createServer((request, response) => {

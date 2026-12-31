@@ -3,7 +3,7 @@
 A small web app that helps AI voice assistants say your name. Type a name, listen to four
 pronunciations, pick one, and copy a prompt for ChatGPT, Gemini, Claude or another assistant.
 
-The main method is native script: the prompt asks the assistant to say `अनंदु` rather than guess
+The main method is native script: the prompt asks the assistant to say `अनन्दु` rather than guess
 from English letters. In early testing with one name in one voice app this was more reliable than
 an English respelling, though the voice may switch accent for that word. Every option also has a
 respelling such as `a-none-dhoo` as a backup, and it is the main version for names from languages

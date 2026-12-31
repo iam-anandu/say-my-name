@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { LIMITS, OPTION_COUNT } from "./config";
 import { hasLatin, scriptLanguage } from "./scripts";
-import { cleanText, normalizeRespelling, removeSilentH } from "./text";
+import { cleanText, normalizeRespelling, removeSilentH, writeHalfN } from "./text";
 
 const text = (max: number) =>
   z
@@ -26,7 +26,7 @@ export type PronounceRequest = z.infer<typeof requestSchema>;
 
 const modelScript = z
   .object({
-    text: z.string().describe('The name as it sounds, e.g. "अनंदु"'),
+    text: z.string().describe('The name as it sounds, e.g. "अनन्दु"'),
     lang: z.string().describe('Language code for a voice that reads this script, e.g. "hi-IN"'),
   })
   .nullable();
@@ -63,7 +63,7 @@ const scriptSchema = z
   .object({ text: z.string(), lang: z.string() })
   .nullable()
   .transform((script) => {
-    const text = cleanText(script?.text ?? "");
+    const text = writeHalfN(cleanText(script?.text ?? ""));
     const lang = scriptLanguage(text, script?.lang.trim());
     const usable = lang && !hasLatin(text) && !/["\d]/.test(text) && text.length <= LIMITS.spelling;
     return usable ? { text, lang } : null;

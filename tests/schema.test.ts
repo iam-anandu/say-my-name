@@ -71,6 +71,13 @@ describe("optionsSchema", () => {
     expect(first({ nativeScript: { text: "अनंदु", lang: "mr-IN" } }).nativeScript?.lang).toBe("mr-IN");
   });
 
+  it("writes a Devanagari n as a half letter, and leaves other dots alone", () => {
+    const text = (value: string) => first({ nativeScript: { text: value, lang: "hi-IN" } }).nativeScript?.text;
+    expect(text("अनंदु")).toBe("अनन्दु");
+    expect(text("पंडित")).toBe("पण्डित");
+    expect(text("संजय हंस")).toBe("संजय हंस");
+  });
+
   it("drops scripts that contain Latin letters and repeated scripts", () => {
     expect(first({ nativeScript: { text: "अनंdu", lang: "hi-IN" }, altScript: null }).nativeScript).toBeNull();
     expect(first({ altScript: goodOptions[0].nativeScript }).altScript).toBeNull();

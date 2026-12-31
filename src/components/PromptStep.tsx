@@ -24,7 +24,7 @@ const slotWasOffered = ({ option }: Choice, slot: "native" | "alt") =>
 const FIELDS: Record<Slot, { label: string; help: string; maxLength: number }> = {
   native: {
     label: "In its own script",
-    help: "For example अनंदु. Skip this if you can’t type it.",
+    help: "For example अनन्दु. Skip this if you can’t type it.",
     maxLength: LIMITS.spelling,
   },
   alt: {

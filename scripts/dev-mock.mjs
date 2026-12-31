@@ -26,8 +26,13 @@ const server = createServer((request, response) => {
   request.on("data", (chunk) => (body += chunk));
   request.on("end", () => {
     // Like the real thing, add the second script only when a language was given.
-    const { language } = JSON.parse(JSON.parse(body).messages[0].content);
-    const reply = options.map((o) => (language ? o : { ...o, altScript: null }));
+    const { name, language } = JSON.parse(JSON.parse(body).messages[0].content);
+    const isSample = name.trim().toLowerCase() === "anandu";
+    const reply = options.map((o) => ({
+      ...o,
+      altScript: language ? o.altScript : null,
+      note: isSample ? o.note : "SAMPLE DATA for Anandu, not your name. Use npm run dev for real suggestions",
+    }));
     setTimeout(() => {
       response.writeHead(fail ? 400 : 200, { "Content-Type": "application/json" });
       response.end(
@@ -51,7 +56,8 @@ const server = createServer((request, response) => {
 });
 
 server.listen(0, "127.0.0.1", () => {
-  console.log(`Mock mode: suggestions are fake${fail ? " and always fail" : ""}.`);
+  console.log(`MOCK MODE: every name shows sample data for "Anandu"${fail ? ", and requests fail" : ""}.`);
+  console.log("For real suggestions, stop this and run: npm run dev");
   const next = spawn(process.execPath, ["node_modules/next/dist/bin/next", "dev"], {
     stdio: "inherit",
     env: {

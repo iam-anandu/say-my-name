@@ -101,11 +101,20 @@ export type PronounceOption = z.infer<typeof optionSchema>;
 const spellingKey = ({ nativeScript, respelling }: PronounceOption) =>
   `${nativeScript?.text ?? ""}/${respelling.replace(/[^a-z]/g, "")}`;
 
+/**
+ * Keeps the first four usable, different options. One bad option should not cost people the rest,
+ * so the model is asked for a spare. Fewer than four left means the reply is rejected.
+ */
 export const optionsSchema = z
-  .object({ options: z.array(optionSchema).length(OPTION_COUNT) })
-  .refine(
-    ({ options }) => new Set(options.map(spellingKey)).size === OPTION_COUNT,
-    "Options must be different sounds",
-  );
+  .object({ options: z.array(z.unknown()) })
+  .transform(({ options }) => {
+    const kept = new Map<string, PronounceOption>();
+    for (const raw of options) {
+      const option = optionSchema.safeParse(raw).data;
+      if (option && !kept.has(spellingKey(option))) kept.set(spellingKey(option), option);
+    }
+    return { options: [...kept.values()].slice(0, OPTION_COUNT) };
+  })
+  .refine(({ options }) => options.length === OPTION_COUNT, "Too few usable options");
 
 export type PronounceResponse = z.infer<typeof optionsSchema>;

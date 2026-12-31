@@ -47,12 +47,19 @@ describe("optionsSchema", () => {
     expect(parse(latin).data?.options).toEqual(latin);
   });
 
-  it("requires exactly four different ones, each with a plain respelling", () => {
+  it("needs four usable, different options, each with a plain respelling", () => {
     expect(valid(goodOptions.slice(0, 3))).toBe(false);
     expect(valid([goodOptions[0], ...goodOptions.slice(0, 3)])).toBe(false);
     expect(valid(withFirst({ respelling: undefined }))).toBe(false);
     expect(valid(withFirst({ respelling: "əˈnʌn-ðuː" }))).toBe(false);
     expect(valid(withFirst({ note: "starts with ə" }))).toBe(false);
+  });
+
+  it("uses the spare option when one is unusable or repeated, and never returns five", () => {
+    const bad = { ...goodOptions[0], respelling: "ə" };
+    expect(parse([bad, ...goodOptions]).data?.options).toEqual(goodOptions);
+    expect(parse([goodOptions[0], ...goodOptions]).data?.options).toEqual(goodOptions);
+    expect(parse([...goodOptions, { ...goodOptions[0], respelling: "extra" }]).data?.options).toEqual(goodOptions);
   });
 
   it("tidies IPA, and drops it when it is not IPA", () => {

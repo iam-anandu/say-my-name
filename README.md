@@ -13,7 +13,7 @@ Next.js (App Router), TypeScript, Tailwind CSS. No database and no accounts.
 
 ## To do before sharing
 
-- [ ] Add `OPENROUTER_API_KEY` to `.env.local` and check that real suggestions work
+- [x] Add `OPENROUTER_API_KEY` to `.env.local` and check that real suggestions work
 - [ ] Test real names with the key, Indian and non-Indian, and check the scripts and IPA
 - [ ] Check the Malayalam sample spellings in `scripts/dev-mock.mjs`
 - [x] Merge `v3-native-script` into `main` and tag it `v3.0.0`
@@ -34,7 +34,8 @@ npm run dev:mock           # no API key needed; always shows the same four sampl
 npm run dev:mock -- fail   # shows what people see when the API is down
 ```
 
-For real suggestions, copy `.env.example` to `.env.local`, add your key, and run `npm run dev`.
+For real suggestions, copy `.env.example` to `.env.local`, add your key, and run **`npm run dev`**
+(not `dev:mock`, which ignores your key).
 
 To try it on your phone, run `npm run build` and `npm start`, then open the "Network" address on
 the same Wi-Fi.

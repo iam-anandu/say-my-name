@@ -1,7 +1,8 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
-import { MODEL, OPTION_COUNT } from "./config";
+import { OPTION_COUNT } from "./config";
+import { getProvider } from "./provider";
 import {
   modelOutputSchema,
   optionsSchema,
@@ -65,12 +66,14 @@ function describe(error: unknown): string {
 
 async function requestOnce(
   client: Anthropic,
+  { model, extra }: Pick<NonNullable<ReturnType<typeof getProvider>>, "model" | "extra">,
   input: PronounceRequest,
   signal: AbortSignal,
 ): Promise<PronounceResponse> {
   const message = await client.messages.parse(
     {
-      model: MODEL,
+      ...extra,
+      model,
       // Thinking counts toward this cap. Indian scripts use more tokens than English.
       max_tokens: 2500,
       system: SYSTEM,
@@ -88,12 +91,14 @@ async function requestOnce(
 }
 
 export async function getPronunciations(input: PronounceRequest): Promise<PronounceResponse> {
-  const client = new Anthropic({ timeout: DEADLINE_MS, maxRetries: 1 });
+  const provider = getProvider();
+  if (!provider) throw new PronounceError("no_api_key");
+  const client = new Anthropic({ ...provider.client, timeout: DEADLINE_MS, maxRetries: 1 });
   const signal = AbortSignal.timeout(DEADLINE_MS);
 
   for (let attempt = 1; ; attempt++) {
     try {
-      return await requestOnce(client, input, signal);
+      return await requestOnce(client, provider, input, signal);
     } catch (error) {
       const reason = signal.aborted ? "timeout" : describe(error);
       // The SDK already retries network and server errors. Only a bad reply is worth asking again.

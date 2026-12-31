@@ -13,8 +13,7 @@ Next.js (App Router), TypeScript, Tailwind CSS. No database and no accounts.
 
 ## To do before sharing
 
-- [ ] Choose the API key: Anthropic, or OpenRouter (needs a small code change, and a check that it
-      supports the structured output this app uses)
+- [ ] Add `OPENROUTER_API_KEY` to `.env.local` and check that real suggestions work
 - [ ] Test real names with the key, Indian and non-Indian, and check the scripts and IPA
 - [ ] Check the Malayalam sample spellings in `scripts/dev-mock.mjs`
 - [x] Merge `v3-native-script` into `main` and tag it `v3.0.0`
@@ -51,8 +50,11 @@ the same Wi-Fi.
 
 | Name | Needed | Purpose |
 | --- | --- | --- |
-| `ANTHROPIC_API_KEY` | For suggestions | Used only on the server. Without it, people type their own spelling. |
+| `OPENROUTER_API_KEY` | One of these two | An [OpenRouter](https://openrouter.ai/settings/keys) key. Used only on the server. |
+| `ANTHROPIC_API_KEY` | One of these two | An Anthropic key. Used only on the server, and preferred if both are set. |
 | `NEXT_PUBLIC_SITE_URL` | No | Public address for the preview image, e.g. `https://example.com`. On Vercel it falls back to the production domain. |
+
+Without an API key the app still works, but people type their own spelling.
 
 ## Change things
 
@@ -61,12 +63,13 @@ the same Wi-Fi.
   combination is too hard to read.
 - Wording of the copied prompt: `src/lib/prompt.ts`
 - Scripts and the language each one is read in: `src/lib/scripts.ts`
+- Which AI provider is used: `src/lib/provider.ts`
 - Instructions to the model: `src/lib/pronounce.ts`
 
 ## Deploy to Vercel
 
 1. Push the project to a Git repository and import it in Vercel. The defaults work.
-2. In Settings, Environment Variables, add `ANTHROPIC_API_KEY`.
+2. In Settings, Environment Variables, add `OPENROUTER_API_KEY` (or `ANTHROPIC_API_KEY`).
 3. Deploy, then add the rate limit below **before sharing the link**.
 
 ## Rate limiting
@@ -88,7 +91,9 @@ the type-it-yourself path.
 
 - The app does not store names, log them, put them in URLs or use analytics. Error logs contain
   only a short reason such as `timeout`.
-- The name, language and hint are sent to the AI provider, which has its own retention policy.
+- The name, language and hint are sent to the AI provider, which has its own retention policy. With
+  OpenRouter they pass through OpenRouter too, and the app asks it to use only hosts that do not
+  collect user data. Keep prompt logging off in your OpenRouter privacy settings.
 
 ## Licences
 

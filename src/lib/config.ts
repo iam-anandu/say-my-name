@@ -9,6 +9,8 @@ export const AUTHOR_NAME = "Anandu";
 export const AUTHOR_URL = "https://example.com";
 
 export const MODEL = "claude-haiku-5-5";
+/** The same model, as OpenRouter names it. */
+export const OPENROUTER_MODEL = "anthropic/claude-haiku-5.5";
 
 export const LIMITS = {
   name: 60,

@@ -1,4 +1,5 @@
 import { getPronunciations, PronounceError } from "@/lib/pronounce";
+import { getProvider } from "@/lib/provider";
 import { requestSchema } from "@/lib/schema";
 
 export const maxDuration = 30;
@@ -29,8 +30,8 @@ export async function POST(request: Request) {
   const input = requestSchema.safeParse(body);
   if (!input.success) return reply({ error: "invalid_request" }, 400);
 
-  if (!process.env.ANTHROPIC_API_KEY) {
-    console.error("pronounce: ANTHROPIC_API_KEY is not set");
+  if (!getProvider()) {
+    console.error("pronounce: set OPENROUTER_API_KEY or ANTHROPIC_API_KEY");
     return reply({ error: "unavailable" }, 503);
   }
 

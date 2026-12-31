@@ -37,6 +37,7 @@ beforeEach(() => {
   fetchMock.mockReset();
   vi.stubGlobal("fetch", fetchMock);
   vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+  vi.stubEnv("OPENROUTER_API_KEY", "");
   vi.stubEnv("ANTHROPIC_BASE_URL", "http://mock.invalid");
   logged = vi.spyOn(console, "error").mockImplementation(() => {});
 });
@@ -75,7 +76,36 @@ it("rejects bad input without calling the API", async () => {
   expect(fetchMock).not.toHaveBeenCalled();
 });
 
-it("returns 503 when the key is missing", async () => {
+const sentRequest = () => {
+  const [url, init] = fetchMock.mock.calls[0];
+  return { url: String(url), headers: new Headers(init?.headers), body: JSON.parse(String(init?.body)) };
+};
+
+it("uses OpenRouter when only its key is set", async () => {
+  vi.stubEnv("ANTHROPIC_API_KEY", "");
+  vi.stubEnv("OPENROUTER_API_KEY", "router-key");
+  fetchMock.mockImplementation(async () => good());
+  expect((await post({ name: "Anandu" })).status).toBe(200);
+
+  const { url, headers, body } = sentRequest();
+  expect(url).toBe("https://openrouter.ai/api/v1/messages");
+  expect(headers.get("authorization")).toBe("Bearer router-key");
+  expect(body.model).toBe("anthropic/claude-haiku-5.5");
+  expect(body.output_config.format.type).toBe("json_schema");
+  expect(body.provider).toEqual({ data_collection: "deny", require_parameters: true });
+});
+
+it("prefers Anthropic when both keys are set, and never sends it the OpenRouter key", async () => {
+  vi.stubEnv("OPENROUTER_API_KEY", "router-key");
+  fetchMock.mockImplementation(async () => good());
+  await post({ name: "Anandu" });
+  const { url, headers, body } = sentRequest();
+  expect(url).toBe("http://mock.invalid/v1/messages");
+  expect(headers.get("authorization")).toBe("Bearer test-key");
+  expect(body).not.toHaveProperty("provider");
+});
+
+it("returns 503 when both keys are missing", async () => {
   vi.stubEnv("ANTHROPIC_API_KEY", "");
   expect((await post({ name: "Anandu" })).status).toBe(503);
   expect(fetchMock).not.toHaveBeenCalled();

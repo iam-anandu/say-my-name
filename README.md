@@ -1,0 +1,74 @@
+# Say My Name
+
+A small web app that teaches AI voice assistants to say your name. Type a name, listen to four
+pronunciations, pick one, and copy a prompt for ChatGPT, Gemini, Claude or another assistant.
+
+Next.js (App Router), TypeScript, Tailwind CSS. No database and no accounts.
+
+## Run it locally
+
+Needs Node 22 or newer.
+
+```bash
+npm install
+npm run dev:mock           # no API key needed; always shows the same four sample options
+npm run dev:mock -- fail   # shows what people see when the API is down
+```
+
+For real suggestions, copy `.env.example` to `.env.local`, add your key, and run `npm run dev`.
+
+To try it on your phone, run `npm run build` and `npm start`, then open the "Network" address on
+the same Wi-Fi.
+
+| Check | Command |
+| --- | --- |
+| Tests (the API is mocked) | `npm test` |
+| Lint | `npm run lint` |
+| Types | `npm run typecheck` |
+| Production build | `npm run build` |
+
+## Environment variables
+
+| Name | Needed | Purpose |
+| --- | --- | --- |
+| `ANTHROPIC_API_KEY` | For suggestions | Used only on the server. Without it, people type their own respelling. |
+| `NEXT_PUBLIC_SITE_URL` | No | Public address for the preview image, e.g. `https://example.com`. On Vercel it falls back to the production domain. |
+
+## Change things
+
+- App name, description, footer link, model: `src/lib/config.ts`
+- All colours, including the favicon and preview image: `src/lib/theme.ts`. `npm test` fails if a
+  combination is too hard to read.
+- Wording of the copied prompt: `src/lib/prompt.ts`
+- Instructions to the model: `src/lib/pronounce.ts`
+
+## Deploy to Vercel
+
+1. Push the project to a Git repository and import it in Vercel. The defaults work.
+2. In Settings, Environment Variables, add `ANTHROPIC_API_KEY`.
+3. Deploy, then add the rate limit below **before sharing the link**.
+
+## Rate limiting
+
+The app has no limit of its own, because in-memory counters do not work on serverless. Use Vercel
+Firewall, which offers rate limiting on all plans ([docs](https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting)):
+
+1. Open the project in Vercel, then **Firewall**, **Configure**, **+ New Rule**.
+2. If **Request Path** **Equals** `/api/pronounce`.
+3. Then **Rate Limit**, fixed window, 60 seconds, 20 requests, key: IP address, action 429.
+4. **Save Rule**, **Review Changes**, **Publish**.
+
+Mobile networks often put many people behind one IP address, so a much lower limit could block
+real visitors. Vercel counts per region, and determined people can change IP address, so also set
+a monthly spend limit with your API provider. When the limit is hit, the app says so and offers
+the type-it-yourself path.
+
+## Privacy
+
+- The app does not store names, log them, put them in URLs or use analytics. Error logs contain
+  only a short reason such as `timeout`.
+- The name, language and hint are sent to the AI provider, which has its own retention policy.
+
+## Licences
+
+The fonts in `src/assets` (Anybody) are under the SIL Open Font License, see `src/assets/OFL.txt`.

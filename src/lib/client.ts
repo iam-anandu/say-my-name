@@ -1,4 +1,6 @@
-export type Option = { display: string; speech: string; note: string };
+import type { PronounceOption } from "./schema";
+
+export type Option = PronounceOption;
 
 const TIMEOUT_MS = 20_000;
 

@@ -70,30 +70,33 @@ export function PlayButton({
   id,
   text,
   speech,
-  label,
+  children = "Play",
+  className = "",
 }: {
   id: string;
+  /** A lowercase respelling. */
   text: string;
   speech: Speech;
-  label: string;
+  children?: string;
+  className?: string;
 }) {
   if (!speech.supported) return null;
   const playing = speech.playing === id;
   return (
     <Button
       look="outline"
-      aria-label={label}
+      aria-label={`${children}: play ${text}`}
       onClick={() => speech.play(id, text)}
-      className="inline-flex items-center justify-center gap-2"
+      className={`inline-flex items-center justify-center gap-2 ${className}`}
     >
-      <svg viewBox="0 0 16 16" aria-hidden="true" className="size-4 fill-current">
+      <svg viewBox="0 0 16 16" aria-hidden="true" className="size-4 shrink-0 fill-current">
         {playing ? (
           <path d="M1 6h3v4H1zM6.5 1h3v14h-3zM12 5h3v6h-3z" />
         ) : (
           <path d="M3 1.5v13l11-6.5z" />
         )}
       </svg>
-      {playing ? "Playing" : "Play"}
+      {children}
     </Button>
   );
 }
@@ -111,7 +114,8 @@ export function SpeechNote({ speech }: { speech: Speech }) {
         </div>
       ) : (
         <p className="text-muted">
-          Preview only. Your AI&apos;s voice may sound a little different.
+          This is only a preview from your phone or browser. Your AI&apos;s voice may say it
+          differently.
         </p>
       )}
     </div>

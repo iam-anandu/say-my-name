@@ -1,7 +1,13 @@
 # Say My Name
 
-A small web app that teaches AI voice assistants to say your name. Type a name, listen to four
+A small web app that helps AI voice assistants say your name. Type a name, listen to four
 pronunciations, pick one, and copy a prompt for ChatGPT, Gemini, Claude or another assistant.
+
+Each pronunciation comes in two spellings of the same sound, because voice systems read spellings
+differently. Version A uses real words where they fit (`a-none-dhoo`) and version B uses simple
+syllables (`uh-nun-dhoo`). The prompt contains only the chosen one. If it sounds wrong in a real
+voice chat, one button switches versions and copies a prompt that replaces the first. Results
+depend on the assistant.
 
 Next.js (App Router), TypeScript, Tailwind CSS. No database and no accounts.
 
@@ -39,7 +45,7 @@ the same Wi-Fi.
 - App name, description, footer link, model: `src/lib/config.ts`
 - All colours, including the favicon and preview image: `src/lib/theme.ts`. `npm test` fails if a
   combination is too hard to read.
-- Wording of the copied prompt: `src/lib/prompt.ts`
+- Wording of the two copied prompts: `src/lib/prompt.ts`
 - Instructions to the model: `src/lib/pronounce.ts`
 
 ## Deploy to Vercel

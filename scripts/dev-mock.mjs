@@ -7,10 +7,10 @@ import { createServer } from "node:http";
 
 const fail = process.argv.includes("fail");
 const options = [
-  { display: "uh-NUN-dhoo", note: "dh is the soft th in 'this'" },
-  { display: "uh-NUN-thoo", note: "th as in 'this', not 'thin'" },
-  { display: "uh-NUN-doo", note: "hard d as in 'do'" },
-  { display: "AH-nun-dhoo", note: "stress on the first part, soft dh" },
+  { wordBased: "a-none-dhoo", syllableBased: "uh-nun-dhoo", note: "dh is the th in 'this'; stress the middle part", stress: 2 },
+  { wordBased: "a-none-do", syllableBased: "uh-nun-doo", note: "hard d as in 'do'; stress the middle part", stress: 2 },
+  { wordBased: "a-none-dhoo", syllableBased: "uh-nun-dhoo", note: "dh is the th in 'this'; stress the first part", stress: 1 },
+  { wordBased: "ah-nun-dhoo", syllableBased: "aa-nun-dhoo", note: "long a as in 'father'; dh is the th in 'this'", stress: 1 },
 ];
 
 const server = createServer((request, response) => {

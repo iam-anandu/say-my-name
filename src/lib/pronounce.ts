@@ -19,23 +19,36 @@ The user message is a JSON object with a name, and sometimes a language or regio
 
 Return exactly ${OPTION_COUNT} options, most likely first.
 
-Choosing pronunciations:
+Each option is one way the name might sound, written as two respellings of that SAME sound. Different voice systems misread different spellings, so the second version is a backup for the first.
+
+Choosing the sounds:
 - Do not assume English pronunciation. Work out which languages the name is likely to come from, including Indian languages such as Malayalam, Tamil, Telugu, Kannada, Hindi, Bengali, Marathi, Gujarati and Punjabi, and use how native speakers say it.
 - If a language or region is given, weight it heavily. If a hint is given, every option should be consistent with it.
-- The options must differ in a way people can hear: a different vowel, consonant or stressed syllable. Changing only the spelling or the hyphens does not count.
+- The options must differ from each other in a way people can hear: a different vowel, consonant or stressed syllable. Changing only the spelling or the hyphens does not count.
 - In Indian names written in Latin letters, consider that "th" and "d" may be dental, "a" may be a short "uh" or a long "aa", and "zh" is its own sound.
 
-Writing display:
-- Use only the letters A to Z, with hyphens between syllables and a space between words.
-- Put the stressed syllable of each word in capitals and everything else in lowercase, e.g. "uh-NUN-dhoo".
-- Use spellings an English reader would sound out correctly.
-- For the soft voiced sound in "this" (the d in many Indian names, such as Anandu), write "dh", because "th" is often read as in "thin". Voices differ on this sound, so when the likeliest pronunciation has it, make the first option the "dh" spelling and the second the same respelling with "th". This is the one case where a spelling change counts as a different option.
-- For the sound in "thin", write "th".
+Writing both respellings:
+- Use only lowercase letters a to z, with a hyphen between syllables and a space between words. Never use capitals, not even for stress.
+- Give both the same number of syllables, in the same order, making the same sounds.
+- Write "dh" for the th in "this", which is also the soft d in many Indian names. Write "th" only for the th in "think".
 
-Writing note:
-- Say in plain English, in under 12 words, how the tricky sounds are made, e.g. "dh is the soft th in 'this'".
-- Never use IPA or phonetic symbols.
-- Do not say it rhymes with a word unless the rhyme is exact.`;
+wordBased:
+- Use a common, short English word for a syllable when the word truly has that sound, e.g. "a-none-dhoo", where "none" is the middle syllable.
+- Never use a word that changes the sound. If only some syllables match real words, mix words with phonetic syllables. If none match, use other clear phonetic spellings.
+- Avoid words that can be said two ways, such as read, live, lead, wind, tear, bow, row, close, use, does, dove or wound.
+- A lone "a" may be read as the letter "ay". Use it only for a quick "uh" sound, and then write "uh" in syllableBased.
+
+syllableBased:
+- Use simple phonetic syllables that an English reader would sound out correctly, e.g. "uh-nun-dhoo". Never use a single letter as a syllable.
+- Spell it differently from wordBased wherever that keeps the sound the same.
+
+note:
+- Say in plain English, in under 20 words, how the tricky sounds are made and which part is stressed, e.g. "dh is the th in 'this'; stress the middle part".
+- The note must be true for both respellings. If they contain "dh", explain it.
+- Never use IPA or phonetic symbols. Do not say it rhymes with a word unless the rhyme is exact.
+
+stress:
+- The number of the stressed syllable in syllableBased, counting from 1 across the whole name. For "uh-nun-dhoo" with the middle stressed, it is 2.`;
 
 /** Carries a short reason that is safe to log. It never contains the name or the model's reply. */
 export class PronounceError extends Error {}
@@ -59,8 +72,8 @@ async function requestOnce(
   const message = await client.messages.parse(
     {
       model: MODEL,
-      // Thinking counts toward this cap. The answer itself is about 200 tokens.
-      max_tokens: 1500,
+      // Thinking counts toward this cap. The answer itself is about 400 tokens.
+      max_tokens: 2000,
       system: SYSTEM,
       messages: [{ role: "user", content: JSON.stringify(input) }],
       output_config: { effort: "low", format: zodOutputFormat(modelOutputSchema) },

@@ -1,32 +1,93 @@
-import { cleanText } from "./text";
+import type { PronounceOption } from "./schema";
+import { cleanText, normalizeRespelling } from "./text";
 
+export type Version = "a" | "b";
+
+/** What the person is working with: one sound, spelled up to two ways. */
 export type Choice = {
-  display: string;
-  note: string;
-  /** True while the note is the one that came with the suggestion. */
-  noteIsSuggested: boolean;
+  /** The suggestion it started from, or null when they typed their own. */
+  option: PronounceOption | null;
+  a: string;
+  b: string;
+  active: Version;
+  /** Null until they write a note. An empty string means they removed it. */
+  ownNote: string | null;
 };
+
+export const EMPTY_CHOICE: Choice = { option: null, a: "", b: "", active: "a", ownNote: null };
+
+/** Version A uses real words, version B uses phonetic syllables. */
+export function chooseOption(option: PronounceOption, active: Version): Choice {
+  // The same spelling twice is no backup, so treat it as a single version.
+  const b = option.syllableBased === option.wordBased ? "" : option.syllableBased;
+  return { option, a: option.wordBased, b, active: b ? active : "a", ownNote: null };
+}
+
+export const otherVersion = (version: Version): Version => (version === "a" ? "b" : "a");
+
+export const hasText = (choice: Choice, version: Version) => /\p{L}/u.test(choice[version]);
+
+/** Falls back to the version that has text, so emptying one field never empties the prompt. */
+export function activeVersion(choice: Choice): Version {
+  const other = otherVersion(choice.active);
+  return !hasText(choice, choice.active) && hasText(choice, other) ? other : choice.active;
+}
+
+/** The suggestion's note and stress describe its own spelling, so they stop applying once it is edited. */
+export function describeVersion(choice: Choice, version: Version) {
+  const original =
+    version === "a" ? choice.option?.wordBased : choice.option?.syllableBased;
+  const respelling = normalizeRespelling(choice[version]);
+  const suggestion = respelling === original ? choice.option : null;
+  return {
+    respelling,
+    note: choice.ownNote ?? suggestion?.note ?? "",
+    stress: suggestion?.stress ?? null,
+  };
+}
 
 /** Double quotes would end the quoted respelling early. */
 const unquote = (value: string) => cleanText(value).replace(/["\u201c\u201d]/g, "'");
 
-export function buildPrompt(input: { name: string; display: string; note?: string }): string {
-  const name = cleanText(input.name);
-  const display = unquote(input.display);
-  const note = unquote(input.note ?? "").replace(/\.+$/, "");
-  const detail = note ? ` (${note})` : "";
+type PromptInput = { name: string; respelling: string; note?: string };
 
-  return (
-    `Save this to memory: my name is ${name}, pronounced "${display}"${detail}. ` +
-    `In text, always write "${name}". In voice chats, say it as "${display}". ` +
-    `If your voice reads from text, use that respelling when speaking.`
-  );
+function describePronunciation(input: PromptInput) {
+  const name = cleanText(input.name);
+  const respelling = unquote(normalizeRespelling(input.respelling));
+  const note = unquote(input.note ?? "").replace(/\.+$/, "");
+  return {
+    intro: `y name is ${name}, pronounced "${respelling}"${note ? ` (${note})` : ""}. `,
+    rules:
+      `In text, always write "${name}". In voice chats, say it as "${respelling}". ` +
+      `If your voice reads from text, write "${respelling}" in the spoken reply instead of "${name}".`,
+  };
 }
 
-/** A suggested note describes the old respelling, so it goes. A note the user wrote stays. */
-export function editDisplay(choice: Choice, display: string): Choice {
-  if (display === choice.display) return choice;
-  return choice.noteIsSuggested
-    ? { display, note: "", noteIsSuggested: false }
-    : { ...choice, display };
+export function buildFirstPrompt(input: PromptInput): string {
+  const { intro, rules } = describePronunciation(input);
+  return `Save this to memory: m${intro}${rules}`;
+}
+
+export function buildReplacementPrompt(input: PromptInput): string {
+  const { intro, rules } = describePronunciation(input);
+  return `Update your memory: replace any earlier pronunciation of my name. M${intro}${rules}`;
+}
+
+/** What has been copied for this name. It lives only in the open page. */
+export type CopyHistory = { name: string; first: string; replaced: boolean } | null;
+
+/**
+ * The first prompt until something has been copied. After that, a different version or edit
+ * gets the replacement prompt, because the assistant may already remember the old one.
+ */
+export function currentPrompt(name: string, choice: Choice, history: CopyHistory): string {
+  const input = { name, ...describeVersion(choice, activeVersion(choice)) };
+  const first = buildFirstPrompt(input);
+  if (history?.name !== name) return first;
+  return !history.replaced && history.first === first ? first : buildReplacementPrompt(input);
+}
+
+export function recordCopy(history: CopyHistory, name: string, prompt: string): CopyHistory {
+  if (history?.name !== name) return { name, first: prompt, replaced: false };
+  return { ...history, replaced: history.replaced || prompt !== history.first };
 }

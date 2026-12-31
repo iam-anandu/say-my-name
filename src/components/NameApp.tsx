@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { APP_NAME } from "@/lib/config";
 import { fetchOptions } from "@/lib/client";
-import type { Choice } from "@/lib/prompt";
+import { chooseOption, EMPTY_CHOICE, type Choice, type CopyHistory } from "@/lib/prompt";
 import { useSpeech } from "@/lib/speech";
 import { cleanText } from "@/lib/text";
 import { NameStep, type Details } from "./NameStep";
@@ -13,13 +13,12 @@ import { Button } from "./ui";
 
 type Step = "name" | "pick" | "prompt";
 
-const EMPTY: Choice = { display: "", note: "", noteIsSuggested: false };
-
 export function NameApp() {
   const [step, setStep] = useState<Step>("name");
   const [details, setDetails] = useState<Details>({ name: "", language: "", hint: "" });
   const [suggestions, setSuggestions] = useState<Suggestions | null>(null);
-  const [choice, setChoice] = useState<Choice>(EMPTY);
+  const [choice, setChoice] = useState<Choice>(EMPTY_CHOICE);
+  const [history, setHistory] = useState<CopyHistory>(null);
   const [manual, setManual] = useState(false);
   const request = useRef<AbortController | null>(null);
   const speech = useSpeech(details.language);
@@ -49,7 +48,7 @@ export function NameApp() {
   }
 
   function typeOwn() {
-    setChoice(EMPTY);
+    setChoice(EMPTY_CHOICE);
     setManual(true);
     goTo("prompt");
   }
@@ -106,8 +105,8 @@ export function NameApp() {
             suggestions={suggestions}
             speech={speech}
             onHintChange={(hint) => setDetails({ ...details, hint })}
-            onPick={(option) => {
-              setChoice({ display: option.display, note: option.note, noteIsSuggested: true });
+            onPick={(option, version) => {
+              setChoice(chooseOption(option, version));
               setManual(false);
               goTo("prompt");
             }}
@@ -120,6 +119,8 @@ export function NameApp() {
             name={name}
             choice={choice}
             manual={manual}
+            history={history}
+            onCopied={setHistory}
             speech={speech}
             onChange={setChoice}
           />

@@ -8,7 +8,12 @@ export function cleanText(value: string): string {
     .trim();
 }
 
-/** Capitals can be read out as letters, so speech always gets lowercase. */
-export function toSpeech(display: string): string {
-  return cleanText(display).toLowerCase();
+/** Respellings are always lowercase: voices can read capitals out as letters. */
+export function normalizeRespelling(value: string): string {
+  return cleanText(value).toLowerCase();
+}
+
+/** Splits on hyphens and spaces. Stress is a position in this list, counting from 1. */
+export function splitSyllables(respelling: string): string[] {
+  return respelling.split(/[- ]+/).filter(Boolean);
 }

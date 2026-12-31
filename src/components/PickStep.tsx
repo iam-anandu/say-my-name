@@ -2,6 +2,7 @@
 
 import type { Option } from "@/lib/client";
 import { LIMITS } from "@/lib/config";
+import { chooseOption, describeVersion, hasText, type Version } from "@/lib/prompt";
 import type { Speech } from "@/lib/speech";
 import { Respelling } from "./Respelling";
 import { Button, Field, PlayButton, SpeechNote, StepHeading } from "./ui";
@@ -26,7 +27,7 @@ export function PickStep({
   suggestions: Suggestions;
   speech: Speech;
   onHintChange: (hint: string) => void;
-  onPick: (option: Option) => void;
+  onPick: (option: Option, version: Version) => void;
   onRetry: () => void;
   onManual: () => void;
 }) {
@@ -53,7 +54,8 @@ export function PickStep({
         </StepHeading>
         <p>
           You can still get your prompt. Write your name the way it sounds, like{" "}
-          <strong>uh-NUN-dhoo</strong>, and the prompt will use that.
+          <strong>uh-nun-dhoo</strong>. You can add a second spelling to try if the first one
+          doesn&apos;t work.
         </p>
         <div className="space-y-2">
           <Button onClick={onManual} className="min-h-15 w-full text-xl">
@@ -71,31 +73,48 @@ export function PickStep({
     <div className="space-y-6">
       <div className="space-y-2">
         <StepHeading>Which one is {name}?</StepHeading>
+        <p>
+          Each sound is spelled two ways, because AI voices read spellings differently. Pick
+          either one. You can switch later.
+        </p>
         <SpeechNote speech={speech} />
       </div>
       <ul className="border-t-2 border-ink">
         {suggestions.options.map((option, index) => {
-          const id = `option-${index}`;
+          const choice = chooseOption(option, "a");
+          const versions = (["a", "b"] as const).filter((version) => hasText(choice, version));
           return (
-            <li key={id} className="border-b-2 border-ink py-4">
-              <p>
-                <Respelling text={option.display} playing={speech.playing === id} />
-              </p>
-              <p className="mt-1">{option.note}</p>
-              <div className="mt-3 grid auto-cols-fr grid-flow-col gap-3">
-                <PlayButton
-                  id={id}
-                  text={option.speech}
-                  speech={speech}
-                  label={`Play ${option.speech}`}
-                />
-                <Button
-                  look="dark"
-                  aria-label={`Use ${option.speech}`}
-                  onClick={() => onPick(option)}
-                >
-                  Use this
-                </Button>
+            <li key={index} className="border-b-2 border-ink py-5">
+              <p>{option.note}</p>
+              <div className="mt-3 grid grid-cols-2 gap-x-3">
+                {versions.map((version) => {
+                  const id = `option-${index}-${version}`;
+                  const { respelling, stress } = describeVersion(choice, version);
+                  const label = `Version ${version.toUpperCase()}`;
+                  return (
+                    // Subgrid keeps the buttons level when only one respelling wraps.
+                    <div key={version} className="row-span-3 grid grid-rows-subgrid gap-y-2.5">
+                      <p className="self-end">
+                        <Respelling
+                          text={respelling}
+                          stress={stress}
+                          size="half"
+                          playing={speech.playing === id}
+                        />
+                      </p>
+                      <PlayButton id={id} text={respelling} speech={speech} className="px-2!">
+                        {label}
+                      </PlayButton>
+                      <Button
+                        look="dark"
+                        aria-label={`Use ${version.toUpperCase()}: ${respelling}`}
+                        onClick={() => onPick(option, version)}
+                      >
+                        Use {version.toUpperCase()}
+                      </Button>
+                    </div>
+                  );
+                })}
               </div>
             </li>
           );

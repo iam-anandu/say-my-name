@@ -54,7 +54,7 @@ it("returns four options and asks the right model, with input passed as data", a
   expect(response.headers.get("cache-control")).toBe("no-store");
   const { options } = await response.json();
   expect(options).toHaveLength(4);
-  expect(options[0].speech).toBe("uh-nun-thoo");
+  expect(options[0]).toEqual(goodOptions[0]);
 
   const sent = JSON.parse(String(fetchMock.mock.calls[0][1]?.body));
   expect(sent.model).toBe("claude-haiku-5-5");

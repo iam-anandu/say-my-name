@@ -36,26 +36,33 @@ describe("optionsSchema", () => {
   const valid = (options: unknown) => optionsSchema.safeParse({ options }).success;
   const withFirst = (change: object) => [{ ...goodOptions[0], ...change }, ...goodOptions.slice(1)];
 
-  it("accepts four good options and derives lowercase speech", () => {
-    expect(optionsSchema.parse({ options: goodOptions }).options[0]).toEqual({
-      ...goodOptions[0],
-      speech: "uh-nun-thoo",
+  it("accepts four good options and lowercases both respellings", () => {
+    const parsed = optionsSchema.parse({
+      options: withFirst({ wordBased: "a-NONE-dhoo", syllableBased: "Uh-NUN-dhoo" }),
     });
+    expect(parsed.options).toEqual(goodOptions);
   });
 
-  it("requires exactly four", () => {
+  it("requires exactly four, each with both respellings", () => {
     expect(valid(goodOptions.slice(0, 3))).toBe(false);
-    expect(valid([...goodOptions, { display: "ZED", note: "x" }])).toBe(false);
+    expect(valid([...goodOptions, { ...goodOptions[0], syllableBased: "zed" }])).toBe(false);
+    expect(valid(withFirst({ syllableBased: undefined }))).toBe(false);
+    expect(valid(withFirst({ wordBased: "" }))).toBe(false);
   });
 
-  it("rejects IPA in either field", () => {
-    expect(valid(withFirst({ display: "əˈnʌn-ðuː" }))).toBe(false);
+  it("rejects IPA in any field", () => {
+    expect(valid(withFirst({ wordBased: "əˈnʌn-ðuː" }))).toBe(false);
+    expect(valid(withFirst({ syllableBased: "əˈnʌn-ðuː" }))).toBe(false);
     expect(valid(withFirst({ note: "starts with ə" }))).toBe(false);
     expect(valid(withFirst({ note: "said /anandu/" }))).toBe(false);
   });
 
   it("rejects options that differ only in hyphens, but allows a moved stress", () => {
-    expect(valid(withFirst({ display: goodOptions[1].display.replace("-", "") }))).toBe(false);
-    expect(valid(withFirst({ display: "UH-nun-doo" }))).toBe(true);
+    expect(valid(withFirst({ syllableBased: "uhnun-doo", stress: 2 }))).toBe(false);
+    expect(valid(withFirst({ stress: 3 }))).toBe(true);
+  });
+
+  it("drops an impossible stress number instead of failing", () => {
+    expect(optionsSchema.parse({ options: withFirst({ stress: 9 }) }).options[0].stress).toBeNull();
   });
 });

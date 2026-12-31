@@ -14,8 +14,8 @@ export const LIMITS = {
   name: 60,
   language: 100,
   hint: 100,
-  display: 100,
-  note: 140,
+  respelling: 100,
+  note: 160,
 } as const;
 
 export const OPTION_COUNT = 4;

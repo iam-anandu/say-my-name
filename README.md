@@ -11,6 +11,20 @@ written in Latin letters. IPA goes in the prompt as a guide. Results depend on t
 
 Next.js (App Router), TypeScript, Tailwind CSS. No database and no accounts.
 
+## To do before sharing
+
+- [ ] Choose the API key: Anthropic, or OpenRouter (needs a small code change, and a check that it
+      supports the structured output this app uses)
+- [ ] Test real names with the key, Indian and non-Indian, and check the scripts and IPA
+- [ ] Check the Malayalam sample spellings in `scripts/dev-mock.mjs`
+- [ ] Merge `v3-native-script` into `main` and tag it `v3.0.0`
+- [ ] Replace the `example.com` footer link (`AUTHOR_URL` in `src/lib/config.ts`)
+- [ ] Set a monthly spending limit with the API provider
+- [ ] Import the repo in Vercel and add the key ([steps](#deploy-to-vercel))
+- [ ] Add the [rate limit](#rate-limiting)
+- [ ] Open the live link inside Instagram on a phone, and check sound and copying
+- [ ] Optional: add a licence, so others know whether they can reuse the code
+
 ## Run it locally
 
 Needs Node 22 or newer.

@@ -1,7 +1,7 @@
 "use client";
 
 import type { Option } from "@/lib/client";
-import { LIMITS } from "@/lib/config";
+import { ACTIVE_MODEL, LIMITS, MODELS } from "@/lib/config";
 import { chooseOption, describeSlot, filledSlots, slotLabel } from "@/lib/prompt";
 import type { Speech } from "@/lib/speech";
 import { Spelling } from "./Spelling";
@@ -41,7 +41,7 @@ export function PickStep({
           <span />
           <span />
         </div>
-        <p className="text-muted">This usually takes 10 to 20 seconds.</p>
+        <p className="text-muted">This usually takes {MODELS[ACTIVE_MODEL].wait}.</p>
       </div>
     );
   }

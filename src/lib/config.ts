@@ -12,7 +12,7 @@ export const AUTHOR_URL = "https://example.com";
  * The AI model that suggests pronunciations. To switch, change this one word to "haiku" or "luna".
  * Luna needs an OpenRouter key. Haiku works with either key.
  */
-export const ACTIVE_MODEL: keyof typeof MODELS = "luna";
+export const ACTIVE_MODEL: keyof typeof MODELS = "haiku";
 
 /** Effort is how long the model thinks: more is slower and costs more, but gets more names right. */
 export const MODELS = {
@@ -22,12 +22,14 @@ export const MODELS = {
     effort: "medium",
     // Tried first, in this order. The other hosts took up to twice as long in testing.
     hosts: ["openai", "google-vertex"],
+    wait: "10 to 20 seconds",
   },
   haiku: {
     openRouter: "anthropic/claude-haiku-5.5",
     anthropic: "claude-haiku-5-5",
     effort: "low",
     hosts: null,
+    wait: "about 10 seconds",
   },
 } as const;
 

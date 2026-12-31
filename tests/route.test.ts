@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/pronounce/route";
+import { ACTIVE_MODEL, MODELS } from "@/lib/config";
 import { getProvider } from "@/lib/provider";
 import { goodOptions } from "./fixtures";
 
@@ -83,7 +84,8 @@ const sentRequest = () => {
   return { url: String(url), headers: new Headers(init?.headers), body: JSON.parse(String(init?.body)) };
 };
 
-it("sends the active model to OpenRouter, even when an Anthropic key is also set", async () => {
+it("sends the active model to OpenRouter when only its key is set", async () => {
+  vi.stubEnv("ANTHROPIC_API_KEY", "");
   vi.stubEnv("OPENROUTER_API_KEY", "router-key");
   fetchMock.mockImplementation(async () => good());
   expect((await post({ name: "Anandu" })).status).toBe(200);
@@ -91,19 +93,25 @@ it("sends the active model to OpenRouter, even when an Anthropic key is also set
   const { url, headers, body } = sentRequest();
   expect(url).toBe("https://openrouter.ai/api/v1/messages");
   expect(headers.get("authorization")).toBe("Bearer router-key");
-  expect(body.model).toBe("openai/gpt-6-luna");
-  expect(body.output_config.effort).toBe("medium");
+  expect(body.model).toBe(MODELS[ACTIVE_MODEL].openRouter);
+  expect(body.output_config.effort).toBe(MODELS[ACTIVE_MODEL].effort);
   expect(body.output_config.format.type).toBe("json_schema");
   // Most hosts of OpenAI models reject a "$ref" that has anything beside it.
   expect(JSON.stringify(body.output_config.format)).not.toMatch(/"\$ref":"[^"]*",|,"\$ref"/);
-  expect(body.provider).toEqual({
-    data_collection: "deny",
-    require_parameters: true,
-    order: ["openai", "google-vertex"],
+  expect(body.provider).toMatchObject({ data_collection: "deny", require_parameters: true });
+});
+
+it("runs Luna through OpenRouter, even when an Anthropic key is also set", () => {
+  vi.stubEnv("OPENROUTER_API_KEY", "router-key");
+  expect(getProvider("luna")).toMatchObject({
+    client: { authToken: "router-key" },
+    model: "openai/gpt-6-luna",
+    effort: "medium",
+    extra: { provider: { data_collection: "deny", order: ["openai", "google-vertex"] } },
   });
 });
 
-it("can switch back to Haiku, with either key", () => {
+it("runs Haiku with either key", () => {
   expect(getProvider("haiku")).toEqual({
     client: { apiKey: "test-key" },
     model: "claude-haiku-5-5",

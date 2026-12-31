@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { APP_NAME } from "@/lib/config";
 import { fetchOptions } from "@/lib/client";
-import { chooseOption, EMPTY_CHOICE, type Choice, type CopyHistory } from "@/lib/prompt";
+import { chooseOption, EMPTY_CHOICE, type Choice } from "@/lib/prompt";
 import { useSpeech } from "@/lib/speech";
 import { cleanText } from "@/lib/text";
 import { NameStep, type Details } from "./NameStep";
@@ -18,7 +18,6 @@ export function NameApp() {
   const [details, setDetails] = useState<Details>({ name: "", language: "", hint: "" });
   const [suggestions, setSuggestions] = useState<Suggestions | null>(null);
   const [choice, setChoice] = useState<Choice>(EMPTY_CHOICE);
-  const [history, setHistory] = useState<CopyHistory>(null);
   const [manual, setManual] = useState(false);
   const request = useRef<AbortController | null>(null);
   const speech = useSpeech(details.language);
@@ -105,8 +104,8 @@ export function NameApp() {
             suggestions={suggestions}
             speech={speech}
             onHintChange={(hint) => setDetails({ ...details, hint })}
-            onPick={(option, version) => {
-              setChoice(chooseOption(option, version));
+            onPick={(option) => {
+              setChoice(chooseOption(option));
               setManual(false);
               goTo("prompt");
             }}
@@ -119,8 +118,6 @@ export function NameApp() {
             name={name}
             choice={choice}
             manual={manual}
-            history={history}
-            onCopied={setHistory}
             speech={speech}
             onChange={setChoice}
           />

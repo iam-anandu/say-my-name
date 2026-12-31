@@ -1,11 +1,22 @@
+const hi = (text: string) => ({ text, lang: "hi-IN" });
+
 export const goodOptions = [
   {
-    wordBased: "a-none-dhoo",
-    syllableBased: "uh-nun-dhoo",
-    note: "dh is the th in 'this'; stress the middle part",
-    stress: 2,
+    ipa: "/əˈnʌnðuː/",
+    nativeScript: hi("अनंदु"),
+    altScript: { text: "അനന്ദു", lang: "ml-IN" },
+    respelling: "a-none-dhoo",
+    note: "the last part starts like the th in 'this'; stress the middle part",
   },
-  { wordBased: "a-none-do", syllableBased: "uh-nun-doo", note: "hard d as in 'do'", stress: 2 },
-  { wordBased: "a-none-dhoo", syllableBased: "uh-nun-dhoo", note: "stress the first part", stress: 1 },
-  { wordBased: "ah-nun-dhoo", syllableBased: "aa-nun-dhoo", note: "long a as in 'father'", stress: 1 },
+  { ipa: "/əˈnʌnɖuː/", nativeScript: hi("अनंडु"), altScript: null, respelling: "a-none-doo", note: "hard d as in 'do'" },
+  { ipa: "/ˈɑːnənðuː/", nativeScript: hi("आनंदु"), altScript: null, respelling: "aa-nun-dhoo", note: "long first vowel" },
+  { ipa: "/əˈnʌnθuː/", nativeScript: hi("अनंथु"), altScript: null, respelling: "a-none-thoo", note: "th as in 'think'" },
 ];
+
+export const latinOption = {
+  ipa: "/ʃɪˈvɔːn/",
+  nativeScript: null,
+  altScript: null,
+  respelling: "shi-vawn",
+  note: "stress the second part",
+};

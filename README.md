@@ -3,11 +3,11 @@
 A small web app that helps AI voice assistants say your name. Type a name, listen to four
 pronunciations, pick one, and copy a prompt for ChatGPT, Gemini, Claude or another assistant.
 
-Each pronunciation comes in two spellings of the same sound, because voice systems read spellings
-differently. Version A uses real words where they fit (`a-none-dhoo`) and version B uses simple
-syllables (`uh-nun-dhoo`). The prompt contains only the chosen one. If it sounds wrong in a real
-voice chat, one button switches versions and copies a prompt that replaces the first. Results
-depend on the assistant.
+The main method is native script: the prompt asks the assistant to say `अनंदु` rather than guess
+from English letters. In early testing with one name in one voice app this was more reliable than
+an English respelling, though the voice may switch accent for that word. Every option also has a
+respelling such as `a-none-dhoo` as a backup, and it is the main version for names from languages
+written in Latin letters. IPA goes in the prompt as a guide. Results depend on the assistant.
 
 Next.js (App Router), TypeScript, Tailwind CSS. No database and no accounts.
 
@@ -17,7 +17,7 @@ Needs Node 22 or newer.
 
 ```bash
 npm install
-npm run dev:mock           # no API key needed; always shows the same four sample options
+npm run dev:mock           # no API key needed; always shows the same four samples for "Anandu"
 npm run dev:mock -- fail   # shows what people see when the API is down
 ```
 
@@ -37,7 +37,7 @@ the same Wi-Fi.
 
 | Name | Needed | Purpose |
 | --- | --- | --- |
-| `ANTHROPIC_API_KEY` | For suggestions | Used only on the server. Without it, people type their own respelling. |
+| `ANTHROPIC_API_KEY` | For suggestions | Used only on the server. Without it, people type their own spelling. |
 | `NEXT_PUBLIC_SITE_URL` | No | Public address for the preview image, e.g. `https://example.com`. On Vercel it falls back to the production domain. |
 
 ## Change things
@@ -45,7 +45,8 @@ the same Wi-Fi.
 - App name, description, footer link, model: `src/lib/config.ts`
 - All colours, including the favicon and preview image: `src/lib/theme.ts`. `npm test` fails if a
   combination is too hard to read.
-- Wording of the two copied prompts: `src/lib/prompt.ts`
+- Wording of the copied prompt: `src/lib/prompt.ts`
+- Scripts and the language each one is read in: `src/lib/scripts.ts`
 - Instructions to the model: `src/lib/pronounce.ts`
 
 ## Deploy to Vercel

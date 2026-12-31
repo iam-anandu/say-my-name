@@ -13,7 +13,12 @@ export function normalizeRespelling(value: string): string {
   return cleanText(value).toLowerCase();
 }
 
-/** Splits on hyphens and spaces. Stress is a position in this list, counting from 1. */
-export function splitSyllables(respelling: string): string[] {
-  return respelling.split(/[- ]+/).filter(Boolean);
+/**
+ * Removes a silent "h" after a vowel at the end of a syllable, because some voices say it.
+ * "uh" becomes "a" and "ah" becomes "aa". Pairs such as "dh", "th" and "sh" are untouched.
+ */
+export function removeSilentH(respelling: string): string {
+  return respelling.replace(/([aeiou]+)h(?![a-z])/g, (_match, vowels: string) =>
+    vowels === "u" ? "a" : vowels === "a" ? "aa" : vowels,
+  );
 }

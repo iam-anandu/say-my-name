@@ -69,25 +69,25 @@ export function StepHeading({ children, focus = true }: { children: ReactNode; f
 export function PlayButton({
   id,
   text,
+  lang,
   speech,
-  children = "Play",
-  className = "",
 }: {
   id: string;
-  /** A lowercase respelling. */
   text: string;
+  /** Null for Latin letters. */
+  lang: string | null;
   speech: Speech;
-  children?: string;
-  className?: string;
 }) {
-  if (!speech.supported) return null;
+  if (!speech.canPlay(lang)) {
+    // Without any speech at all, the note about opening a browser covers Latin spellings.
+    return lang ? <p className="text-muted">No preview on this device</p> : null;
+  }
   const playing = speech.playing === id;
   return (
     <Button
       look="outline"
-      aria-label={`${children}: play ${text}`}
-      onClick={() => speech.play(id, text)}
-      className={`inline-flex items-center justify-center gap-2 ${className}`}
+      onClick={() => speech.play(id, text, lang)}
+      className="inline-flex shrink-0 items-center justify-center gap-2 px-4!"
     >
       <svg viewBox="0 0 16 16" aria-hidden="true" className="size-4 shrink-0 fill-current">
         {playing ? (
@@ -96,8 +96,17 @@ export function PlayButton({
           <path d="M3 1.5v13l11-6.5z" />
         )}
       </svg>
-      {children}
+      Play <span className="sr-only" lang={lang ?? undefined}>{text}</span>
     </Button>
+  );
+}
+
+/** For people who know IPA. Everyone else can skip it. */
+export function Ipa({ children }: { children: string }) {
+  return (
+    <p className="text-sm text-muted">
+      IPA: <span lang="und-fonipa">{children}</span>
+    </p>
   );
 }
 

@@ -1,3 +1,5 @@
+import { primaryLanguage } from "./scripts";
+
 /** Words people may type, in order of priority, mapped to a voice language. */
 const LANGUAGES: [code: string, words: string[]][] = [
   ["ml", ["malayalam", "kerala", "malayali"]],
@@ -39,16 +41,22 @@ export function languageCode(language: string): string | null {
 
 type Voice = Pick<SpeechSynthesisVoice, "lang" | "default">;
 
-/** The chosen language first, then Indian English, then any English. */
+/** For Latin respellings: the chosen language first, then Indian English, then any English. */
 export function pickVoice<T extends Voice>(voices: T[], language: string): T | undefined {
-  // Android reports "en_IN" where other browsers report "en-IN".
-  const tag = (voice: T) => voice.lang.toLowerCase().replace("_", "-");
   const code = languageCode(language);
-  const english = voices.filter((v) => tag(v).split("-")[0] === "en");
+  const english = voices.filter((v) => primaryLanguage(v.lang) === "en");
   return (
-    (code ? voices.find((v) => tag(v).split("-")[0] === code) : undefined) ??
-    english.find((v) => tag(v) === "en-in") ??
+    (code ? voices.find((v) => primaryLanguage(v.lang) === code) : undefined) ??
+    // Android reports "en_IN" where other browsers report "en-IN".
+    english.find((v) => /^en[-_]in/i.test(v.lang)) ??
     english.find((v) => v.default) ??
     english[0]
   );
+}
+
+/** For native script: only a voice for that language, since any other would misread or skip it. */
+export function pickScriptVoice<T extends Voice>(voices: T[], lang: string): T | undefined {
+  const matching = voices.filter((v) => primaryLanguage(v.lang) === primaryLanguage(lang));
+  const tag = (value: string) => value.toLowerCase().replace("_", "-");
+  return matching.find((v) => tag(v.lang) === tag(lang)) ?? matching[0];
 }

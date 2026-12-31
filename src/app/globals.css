@@ -38,6 +38,15 @@
     overflow-wrap: anywhere;
   }
 
+  /* Native scripts use the phone's own fonts, with room for marks above and below the letters. */
+  .script {
+    font-family: system-ui, "Noto Sans", "Nirmala UI", sans-serif;
+    font-weight: 700;
+    line-height: 1.6;
+    color: var(--theme-accent);
+    overflow-wrap: anywhere;
+  }
+
   .respelling .stressed {
     color: var(--theme-accent);
     font-weight: 900;
@@ -48,9 +57,10 @@
     opacity: 0.45;
   }
 
-  /* While a preview plays, the stressed syllable leans in. */
-  .respelling[data-playing] .stressed {
-    animation: lean-in 700ms ease-in-out;
+  /* Underlines the spelling that is playing. */
+  .respelling[data-playing],
+  .script[data-playing] {
+    box-shadow: inset 0 -0.12em var(--theme-highlight);
   }
 
   .sounding {
@@ -81,12 +91,6 @@
   .sounding span:nth-child(4) {
     height: 50%;
     animation-delay: 420ms;
-  }
-}
-
-@keyframes lean-in {
-  50% {
-    font-stretch: 145%;
   }
 }
 

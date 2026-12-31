@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { LIMITS, OPTION_COUNT } from "./config";
-import { cleanText, normalizeRespelling, splitSyllables } from "./text";
+import { hasLatin, scriptLanguage } from "./scripts";
+import { cleanText, normalizeRespelling, removeSilentH } from "./text";
 
 const text = (max: number) =>
   z
@@ -23,65 +24,87 @@ export const requestSchema = z.object({
 
 export type PronounceRequest = z.infer<typeof requestSchema>;
 
-/** What the model is asked for. Length, spelling and difference rules are checked below. */
+const modelScript = z
+  .object({
+    text: z.string().describe('The name as it sounds, e.g. "अनंदु"'),
+    lang: z.string().describe('Language code for a voice that reads this script, e.g. "hi-IN"'),
+  })
+  .nullable();
+
+/**
+ * What the model is asked for. IPA comes first so the spellings are written to match it.
+ * Length, spelling and difference rules are checked below.
+ */
 export const modelOutputSchema = z.object({
   options: z.array(
     z.object({
-      wordBased: z
-        .string()
-        .describe('Lowercase respelling using common English words where they truly match, e.g. "a-none-dhoo"'),
-      syllableBased: z
-        .string()
-        .describe('The same sound in simple phonetic syllables, lowercase, e.g. "uh-nun-dhoo"'),
+      ipa: z.string().describe('The reference sound, e.g. "/əˈnʌnðuː/"'),
+      nativeScript: modelScript.describe("Main non-Latin script, or null if none suits the name"),
+      altScript: modelScript.describe(
+        "The same sound in the script of the user's chosen language, or null if there is none or it is already used",
+      ),
+      respelling: z.string().describe('Simple lowercase Latin fallback, e.g. "a-none-dhoo"'),
       note: z
         .string()
-        .describe("Under 20 words of plain English about tricky sounds and stress, e.g. \"dh is the th in 'this'; stress the middle part\""),
-      stress: z
-        .number()
-        .int()
-        .describe("Which syllable of syllableBased is stressed, counting from 1 across the whole name"),
+        .describe("Under 20 words of plain English about tricky sounds and stress, no phonetic symbols"),
     }),
   ),
 });
 
-const IPA = /[\u0250-\u02ff\u0300-\u036f\u0370-\u03ff]|\/[^/\s]+\//u;
+/** Always "/…/". Anything that does not look like IPA becomes null, and the prompt leaves it out. */
+const ipaSchema = z.string().transform((value) => {
+  const symbols = cleanText(value).replace(/^[/[\s]+|[/\]\s]+$/g, "");
+  const looksRight = /^[\p{L}\p{M}\p{Sk}.‿|() -]+$/u.test(symbols) && /\p{L}/u.test(symbols);
+  return looksRight && symbols.length <= LIMITS.ipa ? `/${symbols}/` : null;
+});
 
-const respelling = z
-  .string()
-  .max(LIMITS.respelling)
-  .transform(normalizeRespelling)
-  // Plain letters only: this is what keeps IPA and other scripts out of the respelling.
-  .pipe(z.string().regex(/^[a-z]+(?:[-' ]+[a-z]+)*$/));
+/** An unusable script becomes null, which makes the respelling the main version. */
+const scriptSchema = z
+  .object({ text: z.string(), lang: z.string() })
+  .nullable()
+  .transform((script) => {
+    const text = cleanText(script?.text ?? "");
+    const lang = scriptLanguage(text, script?.lang.trim());
+    const usable = lang && !hasLatin(text) && !/["\d]/.test(text) && text.length <= LIMITS.spelling;
+    return usable ? { text, lang } : null;
+  });
+
+const PHONETIC = /[\u0250-\u02ff\u0300-\u036f\u0370-\u03ff]|\/[^/\s]+\//u;
 
 const optionSchema = z
   .object({
-    wordBased: respelling,
-    syllableBased: respelling,
+    ipa: ipaSchema,
+    nativeScript: scriptSchema,
+    altScript: scriptSchema,
+    respelling: z
+      .string()
+      .max(LIMITS.spelling)
+      .transform(normalizeRespelling)
+      // Plain letters only: this is what keeps IPA and other scripts out of the fallback.
+      .pipe(z.string().regex(/^[a-z]+(?:[-' ]+[a-z]+)*$/))
+      .transform(removeSilentH),
     note: z
       .string()
       .transform(cleanText)
       .pipe(z.string().min(1).max(LIMITS.note))
-      .refine((value) => !IPA.test(value), "IPA is not allowed"),
-    stress: z.number().int(),
+      .refine((value) => !PHONETIC.test(value), "Notes must be plain English"),
   })
-  .transform((option) => ({
-    ...option,
-    // Stress only drives the highlight, so a bad number costs the highlight, not the option.
-    stress:
-      option.stress >= 1 && option.stress <= splitSyllables(option.syllableBased).length
-        ? option.stress
-        : null,
-  }));
+  .transform((option) => {
+    const nativeScript = option.nativeScript ?? option.altScript;
+    const isSecond = option.altScript && option.altScript.text !== nativeScript?.text;
+    return { ...option, nativeScript, altScript: isSecond ? option.altScript : null };
+  });
 
 export type PronounceOption = z.infer<typeof optionSchema>;
 
-const soundKey = (option: PronounceOption) =>
-  `${option.syllableBased.replace(/[^a-z]/g, "")}/${option.stress}`;
+/** Voices only get the spellings, so two options with the same spellings would sound the same. */
+const spellingKey = ({ nativeScript, respelling }: PronounceOption) =>
+  `${nativeScript?.text ?? ""}/${respelling.replace(/[^a-z]/g, "")}`;
 
 export const optionsSchema = z
   .object({ options: z.array(optionSchema).length(OPTION_COUNT) })
   .refine(
-    ({ options }) => new Set(options.map(soundKey)).size === OPTION_COUNT,
+    ({ options }) => new Set(options.map(spellingKey)).size === OPTION_COUNT,
     "Options must be different sounds",
   );
 

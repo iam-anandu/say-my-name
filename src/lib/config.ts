@@ -14,7 +14,8 @@ export const LIMITS = {
   name: 60,
   language: 100,
   hint: 100,
-  respelling: 100,
+  ipa: 80,
+  spelling: 100,
   note: 160,
 } as const;
 

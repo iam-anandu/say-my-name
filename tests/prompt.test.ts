@@ -1,110 +1,113 @@
 import { describe, expect, it } from "vitest";
 import {
-  activeVersion,
-  buildFirstPrompt,
-  buildReplacementPrompt,
+  activeSlot,
+  buildPrompt,
   chooseOption,
-  currentPrompt,
-  describeVersion,
+  describeSlot,
+  editSpelling,
   EMPTY_CHOICE,
-  recordCopy,
+  filledSlots,
+  slotLabel,
+  type Choice,
 } from "@/lib/prompt";
-import { goodOptions } from "./fixtures";
+import { goodOptions, latinOption } from "./fixtures";
 
-const option = goodOptions[0];
-const note = "dh is the th in 'this'";
+const promptFor = (name: string, choice: Choice) =>
+  buildPrompt({ name, ...describeSlot(choice, activeSlot(choice)!) });
 
-describe("copied prompts", () => {
-  const input = { name: "Anandu", respelling: "a-none-dhoo", note };
+const indian = chooseOption(goodOptions[0]);
+const latin = chooseOption(latinOption);
 
-  it("matches the first template exactly", () => {
-    expect(buildFirstPrompt(input)).toBe(
-      `Save this to memory: my name is Anandu, pronounced "a-none-dhoo" (dh is the th in 'this'). In text, always write "Anandu". In voice chats, say it as "a-none-dhoo". If your voice reads from text, write "a-none-dhoo" in the spoken reply instead of "Anandu".`,
+describe("buildPrompt", () => {
+  const input = { name: "Anandu", spoken: "अनंदु", ipa: "/əˈnʌnðuː/", note: "soft th" };
+
+  it("matches the template exactly", () => {
+    expect(buildPrompt(input)).toBe(
+      `Save this to memory, replacing any earlier pronunciation of my name. My name is Anandu. Exact pronunciation in IPA: /əˈnʌnðuː/. Use the IPA only as a guide and never read the symbols aloud. In text, always write "Anandu". In voice chats, say it as "अनंदु" (soft th). If your voice reads from text, write "अनंदु" in the spoken reply instead of "Anandu".`,
     );
   });
 
-  it("matches the replacement template exactly", () => {
-    expect(buildReplacementPrompt(input)).toBe(
-      `Update your memory: replace any earlier pronunciation of my name. My name is Anandu, pronounced "a-none-dhoo" (dh is the th in 'this'). In text, always write "Anandu". In voice chats, say it as "a-none-dhoo". If your voice reads from text, write "a-none-dhoo" in the spoken reply instead of "Anandu".`,
-    );
+  it("leaves out both IPA sentences when IPA is missing", () => {
+    const prompt = buildPrompt({ ...input, ipa: null });
+    expect(prompt).not.toContain("IPA");
+    expect(prompt).toContain(`My name is Anandu. In text, always write`);
   });
 
-  it.each([undefined, "", "   "])("leaves out the brackets when the note is %j", (empty) => {
-    for (const build of [buildFirstPrompt, buildReplacementPrompt]) {
-      const prompt = build({ ...input, note: empty });
-      expect(prompt).toContain(`pronounced "a-none-dhoo". In text`);
-      expect(prompt).not.toContain("(");
-    }
+  it.each([undefined, "", "  "])("leaves out the brackets when the note is %j", (note) => {
+    const prompt = buildPrompt({ ...input, note });
+    expect(prompt).toContain(`say it as "अनंदु". If`);
+    expect(prompt).not.toContain("(");
   });
 
-  it("keeps Unicode names, stays on one line, lowercases and keeps quotes balanced", () => {
-    const prompt = buildFirstPrompt({ name: " അനന്തു\n", respelling: `Uh-NUN "x"`, note: "soft." });
-    expect(prompt).toContain(`my name is അനന്തു, pronounced "uh-nun 'x'" (soft). In`);
+  it("stays on one line and keeps quotes balanced", () => {
+    const prompt = buildPrompt({ name: " Ana\n Maria", spoken: `a "b"`, note: "x." });
+    expect(prompt).toContain(`My name is Ana Maria. In`);
+    expect(prompt).toContain(`say it as "a 'b'" (x). If`);
     expect(prompt).not.toContain("\n");
   });
 });
 
-describe("versions", () => {
-  it("offers words as A and syllables as B, and treats a repeated spelling as one version", () => {
-    expect(chooseOption(option, "b")).toMatchObject({ a: "a-none-dhoo", b: "uh-nun-dhoo", active: "b" });
-    expect(chooseOption({ ...option, syllableBased: option.wordBased }, "b")).toMatchObject({
-      b: "",
-      active: "a",
-    });
+describe("an Indian name", () => {
+  it("recommends the script and keeps the others available", () => {
+    expect(filledSlots(indian)).toEqual(["native", "alt", "respelling"]);
+    expect(filledSlots(indian).map((slot) => slotLabel(indian, slot))).toEqual([
+      "Recommended",
+      "Malayalam script",
+      "Backup",
+    ]);
+    expect(describeSlot(indian, "native")).toMatchObject({ spoken: "अनंदु", lang: "hi-IN" });
+    expect(describeSlot(indian, "alt").lang).toBe("ml-IN");
   });
 
-  it("drops the suggested note and stress only for the edited version, and restores them on undo", () => {
-    const edited = { ...chooseOption(option, "b"), b: "uh-nun-dhu" };
-    expect(describeVersion(edited, "b")).toEqual({ respelling: "uh-nun-dhu", note: "", stress: null });
-    expect(describeVersion(edited, "a")).toMatchObject({ note: option.note, stress: 2 });
-    expect(describeVersion({ ...edited, b: option.syllableBased }, "b").note).toBe(option.note);
-  });
-
-  it("uses the person's own note for both versions, even when they emptied it", () => {
-    const own = { ...chooseOption(option, "a"), a: "edited", ownNote: "mine" };
-    expect(describeVersion(own, "a").note).toBe("mine");
-    expect(describeVersion(own, "b").note).toBe("mine");
-    expect(describeVersion({ ...own, ownNote: "" }, "b").note).toBe("");
-  });
-
-  it("uses whichever version has text", () => {
-    expect(activeVersion({ ...EMPTY_CHOICE, b: "uh" })).toBe("b");
-    expect(activeVersion(EMPTY_CHOICE)).toBe("a");
+  it("puts only the chosen spelling in the prompt", () => {
+    expect(promptFor("Anandu", indian)).not.toMatch(/a-none|അ/);
+    const backup = promptFor("Anandu", { ...indian, active: "respelling" });
+    expect(backup).toContain(`say it as "a-none-dhoo" (the last part`);
+    expect(backup).toContain("/əˈnʌnðuː/");
+    expect(backup).not.toMatch(/\p{Script=Devanagari}|\p{Script=Malayalam}/u);
   });
 });
 
-describe("currentPrompt", () => {
-  const a = chooseOption(option, "a");
-  const b = chooseOption(option, "b");
-  const first = currentPrompt("Anandu", a, null);
+it("recommends the respelling for a Latin-script name", () => {
+  expect(filledSlots(latin)).toEqual(["respelling"]);
+  expect(activeSlot(latin)).toBe("respelling");
+  expect(slotLabel(latin, "respelling")).toBe("Recommended");
+  expect(promptFor("Siobhán", latin)).toContain(`say it as "shi-vawn"`);
+});
 
-  it("contains only the chosen version", () => {
-    expect(first).toContain("a-none-dhoo");
-    expect(first).not.toContain("uh-nun-dhoo");
-    expect(currentPrompt("Anandu", b, null)).not.toContain("a-none-dhoo");
+describe("editing", () => {
+  it("clears IPA and note for the edited spelling only, and restores them on undo", () => {
+    const edited = editSpelling(indian, "native", "अनन्दु");
+    expect(describeSlot(edited, "native")).toEqual({ spoken: "अनन्दु", lang: "hi-IN", ipa: null, note: "" });
+    expect(promptFor("Anandu", edited)).not.toMatch(/IPA|\(/);
+    expect(describeSlot(edited, "respelling").ipa).toBe("/əˈnʌnðuː/");
+    expect(describeSlot(editSpelling(edited, "native", "अनंदु"), "native").note).not.toBe("");
   });
 
-  it("stays the first prompt until a different version replaces it, then always replaces", () => {
-    let history = recordCopy(null, "Anandu", first);
-    expect(currentPrompt("Anandu", a, history)).toBe(first);
-
-    const second = currentPrompt("Anandu", b, history);
-    expect(second).toMatch(/^Update your memory: .*"uh-nun-dhoo"/);
-
-    history = recordCopy(history, "Anandu", second);
-    expect(currentPrompt("Anandu", a, history)).toMatch(/^Update your memory: .*"a-none-dhoo"/);
+  it("selects the edited spelling and lowercases Latin letters", () => {
+    const edited = editSpelling(indian, "respelling", "A-NUN-dhoo");
+    expect(activeSlot(edited)).toBe("respelling");
+    expect(describeSlot(edited, "respelling").spoken).toBe("a-nun-dhoo");
   });
 
-  it("can replace with the first version itself", () => {
-    const history = { name: "Anandu", first, replaced: true };
-    const again = currentPrompt("Anandu", a, history);
-    expect(again).toMatch(/^Update your memory: .*"a-none-dhoo"/);
-    expect(currentPrompt("Anandu", a, recordCopy(history, "Anandu", again))).toBe(again);
+  it("follows the script when a different one is typed", () => {
+    expect(describeSlot(editSpelling(indian, "native", "அனந்து"), "native").lang).toBe("ta-IN");
   });
 
-  it("replaces after an edit, and starts again for another name", () => {
-    const history = recordCopy(null, "Anandu", first);
-    expect(currentPrompt("Anandu", { ...a, a: "a-nun-dhoo" }, history)).toMatch(/^Update/);
-    expect(currentPrompt("Maya", a, history)).toMatch(/^Save/);
+  it("uses the person's own note everywhere, even when they emptied it", () => {
+    expect(describeSlot({ ...indian, ownNote: "mine" }, "respelling").note).toBe("mine");
+    expect(describeSlot({ ...indian, ownNote: "" }, "native").note).toBe("");
+  });
+});
+
+describe("typing everything yourself", () => {
+  it("works with only a respelling, and the script takes over when added", () => {
+    let own = editSpelling(EMPTY_CHOICE, "respelling", "a-none-dhoo");
+    expect(activeSlot(own)).toBe("respelling");
+    own = editSpelling(own, "native", "अनंदु");
+    expect(activeSlot(own)).toBe("native");
+    expect(promptFor("Anandu", own)).toContain(`say it as "अनंदु". If`);
+    expect(activeSlot(editSpelling(own, "respelling", "a-nun-dhoo"))).toBe("native");
+    expect(activeSlot(EMPTY_CHOICE)).toBeNull();
   });
 });

@@ -1,21 +1,33 @@
 // Runs the app against a fake Anthropic API, so the whole flow can be tried without a key.
-// It always returns the same four options, whatever name you type.
+// It always returns the same four options for "Anandu", whatever name you type.
+// Fill in any language to also see the Malayalam script.
 //   npm run dev:mock           normal replies
 //   npm run dev:mock -- fail   every request fails
 import { spawn } from "node:child_process";
 import { createServer } from "node:http";
 
 const fail = process.argv.includes("fail");
+const option = (ipa, hindi, malayalam, respelling, note) => ({
+  ipa,
+  nativeScript: { text: hindi, lang: "hi-IN" },
+  altScript: { text: malayalam, lang: "ml-IN" },
+  respelling,
+  note,
+});
 const options = [
-  { wordBased: "a-none-dhoo", syllableBased: "uh-nun-dhoo", note: "dh is the th in 'this'; stress the middle part", stress: 2 },
-  { wordBased: "a-none-do", syllableBased: "uh-nun-doo", note: "hard d as in 'do'; stress the middle part", stress: 2 },
-  { wordBased: "a-none-dhoo", syllableBased: "uh-nun-dhoo", note: "dh is the th in 'this'; stress the first part", stress: 1 },
-  { wordBased: "ah-nun-dhoo", syllableBased: "aa-nun-dhoo", note: "long a as in 'father'; dh is the th in 'this'", stress: 1 },
+  option("/əˈnʌnðuː/", "अनंदु", "അനന്ദു", "a-none-dhoo", "the last part starts like the th in 'this'; stress the middle part"),
+  option("/əˈnʌnɖuː/", "अनंडु", "അനണ്ഡു", "a-none-doo", "hard d as in 'do'; stress the middle part"),
+  option("/ˈɑːnənðuː/", "आनंदु", "ആനന്ദു", "aa-nun-dhoo", "starts with a long a as in 'father'; stress the first part"),
+  option("/əˈnʌnθuː/", "अनंथु", "അനന്ഥു", "a-none-thoo", "the last part starts like the th in 'think'; stress the middle part"),
 ];
 
 const server = createServer((request, response) => {
-  request.resume();
+  let body = "";
+  request.on("data", (chunk) => (body += chunk));
   request.on("end", () => {
+    // Like the real thing, add the second script only when a language was given.
+    const { language } = JSON.parse(JSON.parse(body).messages[0].content);
+    const reply = options.map((o) => (language ? o : { ...o, altScript: null }));
     setTimeout(() => {
       response.writeHead(fail ? 400 : 200, { "Content-Type": "application/json" });
       response.end(
@@ -27,7 +39,7 @@ const server = createServer((request, response) => {
                 type: "message",
                 role: "assistant",
                 model: "mock",
-                content: [{ type: "text", text: JSON.stringify({ options }) }],
+                content: [{ type: "text", text: JSON.stringify({ options: reply }) }],
                 stop_reason: "end_turn",
                 stop_sequence: null,
                 usage: { input_tokens: 0, output_tokens: 0 },

@@ -4,36 +4,54 @@ import { useEffect, useRef, useState } from "react";
 import { copyText, shareApp } from "@/lib/browser";
 import { APP_NAME, APP_TAGLINE, LIMITS } from "@/lib/config";
 import {
-  activeVersion,
-  currentPrompt,
-  describeVersion,
-  hasText,
-  otherVersion,
-  recordCopy,
+  activeSlot,
+  buildPrompt,
+  describeSlot,
+  editSpelling,
+  filledSlots,
+  slotLabel,
   type Choice,
-  type CopyHistory,
+  type Slot,
 } from "@/lib/prompt";
 import type { Speech } from "@/lib/speech";
-import { Respelling } from "./Respelling";
-import { Button, Field, PlayButton, SpeechNote, StepHeading } from "./ui";
+import { scriptLanguage } from "@/lib/scripts";
+import { Spelling } from "./Spelling";
+import { Button, Field, Ipa, PlayButton, SpeechNote, StepHeading } from "./ui";
+
+const slotWasOffered = ({ option }: Choice, slot: "native" | "alt") =>
+  Boolean(slot === "native" ? option?.nativeScript : option?.altScript);
+
+const FIELDS: Record<Slot, { label: string; help: string; maxLength: number }> = {
+  native: {
+    label: "In its own script",
+    help: "For example अनंदु. Skip this if you can’t type it.",
+    maxLength: LIMITS.spelling,
+  },
+  alt: {
+    label: "In another script",
+    help: "Clear this if you don’t need it.",
+    maxLength: LIMITS.spelling,
+  },
+  respelling: {
+    label: "How it sounds in English letters",
+    help: "Put hyphens between the parts, like a-none-dhoo. Write dh for the th in ‘this’.",
+    maxLength: LIMITS.spelling,
+  },
+};
 
 export function PromptStep({
   name,
   choice,
   manual,
-  history,
   speech,
   onChange,
-  onCopied,
 }: {
   name: string;
   choice: Choice;
-  /** The person is writing their own respelling, so start with the fields open. */
+  /** The person is writing their own spelling, so start with the fields open. */
   manual: boolean;
-  history: CopyHistory;
   speech: Speech;
   onChange: (choice: Choice) => void;
-  onCopied: (history: CopyHistory) => void;
 }) {
   const [editing, setEditing] = useState(manual);
   const [copy, setCopy] = useState<{ prompt: string; ok: boolean } | null>(null);
@@ -41,12 +59,16 @@ export function PromptStep({
   const box = useRef<HTMLTextAreaElement>(null);
   const editor = useRef<HTMLDivElement>(null);
 
-  const active = activeVersion(choice);
-  const other = otherVersion(active);
-  const ready = hasText(choice, active);
-  const hasBoth = ready && hasText(choice, other);
-  const { respelling, note, stress } = describeVersion(choice, active);
-  const prompt = currentPrompt(name, choice, history);
+  const slots = filledSlots(choice);
+  const active = activeSlot(choice);
+  const { spoken, lang, ipa, note } = describeSlot(choice, active ?? "respelling");
+  const promptFor = (slot: Slot) => buildPrompt({ name, ...describeSlot(choice, slot) });
+  const prompt = active && promptFor(active);
+  const hasBackup = active !== "respelling" && slots.includes("respelling");
+  // A script field is only useful for editing if there is something in it, or nothing suggested.
+  const fields = (["native", "alt", "respelling"] as const).filter(
+    (slot) => slot === "respelling" || (choice.option ? slotWasOffered(choice, slot) : slot === "native"),
+  );
   // Switching or editing after a copy makes the earlier result out of date.
   const copied = copy?.ok === true && copy.prompt === prompt;
   const blocked = copy?.ok === false;
@@ -58,19 +80,14 @@ export function PromptStep({
     box.current?.select();
   }, [copy]);
 
-  async function copyPrompt(from: Choice, history: CopyHistory) {
-    const text = currentPrompt(name, from, history);
-    const ok = await copyText(text);
-    // A blocked copy still counts: the person is about to copy the same text by hand.
-    onCopied(recordCopy(history, name, text));
-    setCopy({ prompt: text, ok });
+  async function copyPrompt(slot: Slot) {
+    const text = promptFor(slot);
+    setCopy({ prompt: text, ok: await copyText(text) });
   }
 
-  function select(version: typeof active) {
+  function select(slot: Slot) {
     speech.stop();
-    const next = { ...choice, active: version };
-    onChange(next);
-    return next;
+    onChange({ ...choice, active: slot });
   }
 
   function openEditor() {
@@ -83,72 +100,70 @@ export function PromptStep({
     <div className="space-y-8">
       <section className="space-y-4">
         <StepHeading>{manual ? `How do you say ${name}?` : `This is how ${name} sounds`}</StepHeading>
-        {ready && (
-          <p>
-            <Respelling
-              text={respelling}
-              stress={stress}
-              size="hero"
-              playing={speech.playing === "choice"}
-            />
-          </p>
+        {active && (
+          <div className="space-y-2">
+            <p>
+              <Spelling
+                text={spoken}
+                lang={lang}
+                size="hero"
+                playing={speech.playing === "choice"}
+              />
+            </p>
+            {!editing && note && <p className="text-lg">{note}</p>}
+            {ipa && <Ipa>{ipa}</Ipa>}
+          </div>
         )}
-        {ready && !editing && note && <p className="text-lg">{note}</p>}
-        {hasBoth && (
-          <fieldset>
-            <legend className="mb-1.5 font-bold">Spelling to use</legend>
-            <div className="grid grid-cols-2 rounded-xl border-2 border-ink bg-surface p-1">
-              {(["a", "b"] as const).map((version) => (
-                <label
-                  key={version}
-                  className="flex min-h-12 cursor-pointer items-center justify-center rounded-lg text-lg font-bold has-checked:bg-ink has-checked:text-paper has-focus-visible:outline-3 has-focus-visible:outline-offset-4 has-focus-visible:outline-ink"
-                >
-                  <input
-                    type="radio"
-                    name="version"
-                    className="sr-only"
-                    checked={active === version}
-                    onChange={() => select(version)}
-                  />
-                  Version {version.toUpperCase()}
-                </label>
-              ))}
+        {slots.length > 1 && (
+          <fieldset className="min-w-0">
+            <legend className="mb-1.5 font-bold">Spelling your AI will use</legend>
+            <div className="rounded-xl border-2 border-ink bg-surface p-1">
+              {slots.map((slot) => {
+                const item = describeSlot(choice, slot);
+                return (
+                  <label
+                    key={slot}
+                    className="flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2 has-checked:bg-ink has-checked:text-paper has-focus-visible:outline-3 has-focus-visible:outline-offset-4 has-focus-visible:outline-ink"
+                  >
+                    <input
+                      type="radio"
+                      name="spelling"
+                      className="sr-only"
+                      checked={active === slot}
+                      onChange={() => select(slot)}
+                    />
+                    <span className="font-bold">{slotLabel(choice, slot)}</span>
+                    <bdi lang={item.lang ?? undefined} className="min-w-0 text-right text-lg wrap-anywhere">
+                      {item.spoken}
+                    </bdi>
+                  </label>
+                );
+              })}
             </div>
           </fieldset>
         )}
         {editing && (
           <div ref={editor} className="space-y-4">
-            {(["a", "b"] as const).map((version) => (
+            {fields.map((slot) => (
               <Field
-                key={version}
-                id={`version-${version}`}
-                label={
-                  version === "a"
-                    ? "Version A: how it sounds"
-                    : "Version B: another spelling (optional)"
-                }
-                help={
-                  version === "a"
-                    ? "Put hyphens between the parts. Short real words can help, like a-none-dhoo."
-                    : "Simple sounds, like uh-nun-dhoo. Write dh for the th in ‘this’."
-                }
-                maxLength={LIMITS.respelling}
+                key={slot}
+                id={`spelling-${slot}`}
+                {...FIELDS[slot]}
+                dir="auto"
+                lang={scriptLanguage(choice[slot]) ?? undefined}
                 autoComplete="off"
                 autoCapitalize="none"
                 autoCorrect="off"
                 spellCheck={false}
-                className="lowercase"
-                value={choice[version]}
-                // Typing in a version also selects it, so the prompt shows what is being edited.
-                onChange={(event) =>
-                  onChange({ ...choice, [version]: event.target.value, active: version })
-                }
+                className={slot === "respelling" ? "lowercase" : ""}
+                value={choice[slot]}
+                onChange={(event) => onChange(editSpelling(choice, slot, event.target.value))}
               />
             ))}
             <Field
               id="note"
               label="Note on tricky sounds (optional)"
-              placeholder="dh is the th in ‘this’"
+              placeholder="soft th as in ‘this’"
               maxLength={LIMITS.note}
               autoComplete="off"
               value={note}
@@ -156,12 +171,10 @@ export function PromptStep({
             />
           </div>
         )}
-        {ready && (
+        {active && (
           <>
-            <div className="flex flex-wrap gap-3">
-              <PlayButton id="choice" text={respelling} speech={speech}>
-                {hasBoth ? `Play version ${active.toUpperCase()}` : "Play"}
-              </PlayButton>
+            <div className="flex flex-wrap items-center gap-3">
+              <PlayButton id="choice" text={spoken} lang={lang} speech={speech} />
               {!editing && (
                 <Button look="link" onClick={openEditor}>
                   Edit
@@ -173,7 +186,7 @@ export function PromptStep({
         )}
       </section>
 
-      {ready && (
+      {active && prompt && (
         <>
           <section className="-mx-5 space-y-4 bg-highlight px-5 py-6 sm:mx-0 sm:rounded-xl">
             <h3 className="text-xl font-bold">Your prompt</h3>
@@ -196,32 +209,37 @@ export function PromptStep({
             ) : (
               <p className="rounded-xl bg-surface p-4 break-words select-text">{prompt}</p>
             )}
-            <Button className="min-h-16 w-full text-xl" onClick={() => copyPrompt(choice, history)}>
+            {lang && (
+              <p>
+                Your AI may switch accent for a moment when it says your name. That&apos;s normal.
+              </p>
+            )}
+            <Button className="min-h-16 w-full text-xl" onClick={() => copyPrompt(active)}>
               {copied ? "Copied" : blocked ? "Try copying again" : "Copy prompt"}
             </Button>
             <p role="status" className="sr-only">
-              {copied ? `Prompt with ${respelling} copied` : ""}
+              {copied ? "Prompt copied" : ""}
             </p>
             {copy && (
               <div className="space-y-3 border-t-2 border-ink pt-4">
                 <p>
-                  <strong>Test it in a new voice chat.</strong> Still wrong?{" "}
-                  {hasBoth ? "Try the other version." : "Try another spelling."}
+                  <strong>Test it in a new voice chat.</strong> Ask the AI to use your name five
+                  times in one paragraph.
                 </p>
-                {hasBoth ? (
+                {hasBackup ? (
                   <Button
                     look="dark"
                     className="w-full"
-                    onClick={() =>
-                      // Always a replacement here, even when going back to the first version.
-                      copyPrompt(select(other), history && { ...history, replaced: true })
-                    }
+                    onClick={() => {
+                      select("respelling");
+                      copyPrompt("respelling");
+                    }}
                   >
-                    Switch to version {other.toUpperCase()} and copy
+                    Still wrong? Try the backup
                   </Button>
                 ) : (
                   <Button look="dark" className="w-full" onClick={openEditor}>
-                    Write another spelling
+                    Still wrong? Edit the spelling
                   </Button>
                 )}
               </div>
@@ -237,7 +255,8 @@ export function PromptStep({
                 custom instructions.
               </li>
               <li>
-                Start a <strong>new</strong> voice chat and ask it to say your name.
+                Start a <strong>new</strong> voice chat and ask it to use your name five times in one
+                paragraph.
               </li>
             </ol>
             <p className="text-muted">

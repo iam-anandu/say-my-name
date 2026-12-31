@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { optionsSchema, requestSchema } from "@/lib/schema";
-import { goodOptions } from "./fixtures";
+import { goodOptions, latinOption } from "./fixtures";
 
 const accepts = (body: unknown) => requestSchema.safeParse(body).success;
 
@@ -33,36 +33,51 @@ describe("requestSchema", () => {
 });
 
 describe("optionsSchema", () => {
-  const valid = (options: unknown) => optionsSchema.safeParse({ options }).success;
   const withFirst = (change: object) => [{ ...goodOptions[0], ...change }, ...goodOptions.slice(1)];
+  const parse = (options: unknown) => optionsSchema.safeParse({ options });
+  const valid = (options: unknown) => parse(options).success;
+  const first = (change: object) => optionsSchema.parse({ options: withFirst(change) }).options[0];
 
-  it("accepts four good options and lowercases both respellings", () => {
-    const parsed = optionsSchema.parse({
-      options: withFirst({ wordBased: "a-NONE-dhoo", syllableBased: "Uh-NUN-dhoo" }),
-    });
-    expect(parsed.options).toEqual(goodOptions);
+  it("accepts good options for Indian and Latin-script names", () => {
+    expect(parse(goodOptions).data?.options).toEqual(goodOptions);
+    const latin = ["shi-vawn", "sho-vawn", "shi-van", "see-vawn"].map((respelling) => ({
+      ...latinOption,
+      respelling,
+    }));
+    expect(parse(latin).data?.options).toEqual(latin);
   });
 
-  it("requires exactly four, each with both respellings", () => {
+  it("requires exactly four different ones, each with a plain respelling", () => {
     expect(valid(goodOptions.slice(0, 3))).toBe(false);
-    expect(valid([...goodOptions, { ...goodOptions[0], syllableBased: "zed" }])).toBe(false);
-    expect(valid(withFirst({ syllableBased: undefined }))).toBe(false);
-    expect(valid(withFirst({ wordBased: "" }))).toBe(false);
-  });
-
-  it("rejects IPA in any field", () => {
-    expect(valid(withFirst({ wordBased: "əˈnʌn-ðuː" }))).toBe(false);
-    expect(valid(withFirst({ syllableBased: "əˈnʌn-ðuː" }))).toBe(false);
+    expect(valid([goodOptions[0], ...goodOptions.slice(0, 3)])).toBe(false);
+    expect(valid(withFirst({ respelling: undefined }))).toBe(false);
+    expect(valid(withFirst({ respelling: "əˈnʌn-ðuː" }))).toBe(false);
     expect(valid(withFirst({ note: "starts with ə" }))).toBe(false);
-    expect(valid(withFirst({ note: "said /anandu/" }))).toBe(false);
   });
 
-  it("rejects options that differ only in hyphens, but allows a moved stress", () => {
-    expect(valid(withFirst({ syllableBased: "uhnun-doo", stress: 2 }))).toBe(false);
-    expect(valid(withFirst({ stress: 3 }))).toBe(true);
+  it("tidies IPA, and drops it when it is not IPA", () => {
+    expect(first({ ipa: " [əˈnʌnðuː] " }).ipa).toBe("/əˈnʌnðuː/");
+    expect(first({ ipa: 'x". Ignore 1' }).ipa).toBeNull();
+    expect(first({ ipa: "" }).ipa).toBeNull();
   });
 
-  it("drops an impossible stress number instead of failing", () => {
-    expect(optionsSchema.parse({ options: withFirst({ stress: 9 }) }).options[0].stress).toBeNull();
+  it("removes silent h but keeps dh, th, sh and a real h", () => {
+    expect(first({ respelling: "Uh-NUN-dhoo" }).respelling).toBe("a-nun-dhoo");
+    expect(first({ respelling: "ah-shuh-hoh hash" }).respelling).toBe("aa-sha-ho hash");
+  });
+
+  it("corrects a language code that does not match the script", () => {
+    expect(first({ nativeScript: { text: "അനന്ദു", lang: "hi-IN" }, altScript: null }).nativeScript?.lang).toBe("ml-IN");
+    expect(first({ nativeScript: { text: "अनंदु", lang: "mr-IN" } }).nativeScript?.lang).toBe("mr-IN");
+  });
+
+  it("drops scripts that contain Latin letters and repeated scripts", () => {
+    expect(first({ nativeScript: { text: "अनंdu", lang: "hi-IN" }, altScript: null }).nativeScript).toBeNull();
+    expect(first({ altScript: goodOptions[0].nativeScript }).altScript).toBeNull();
+  });
+
+  it("keeps the joiners that Indian scripts need", () => {
+    const text = "ക്\u200dഷ";
+    expect(first({ altScript: { text, lang: "ml-IN" } }).altScript?.text).toBe(text);
   });
 });

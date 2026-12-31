@@ -90,6 +90,11 @@ describe("optionsSchema", () => {
     expect(first({ altScript: goodOptions[0].nativeScript }).altScript).toBeNull();
   });
 
+  it("puts Devanagari first when the model swaps the two scripts", () => {
+    const { nativeScript, altScript } = goodOptions[0];
+    expect(first({ nativeScript: altScript, altScript: nativeScript })).toMatchObject({ nativeScript, altScript });
+  });
+
   it("keeps the joiners that Indian scripts need", () => {
     const text = "ക്\u200dഷ";
     expect(first({ altScript: { text, lang: "ml-IN" } }).altScript?.text).toBe(text);

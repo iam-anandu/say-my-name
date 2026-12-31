@@ -41,7 +41,7 @@ export function PickStep({
           <span />
           <span />
         </div>
-        <p className="text-muted">This usually takes about 10 seconds.</p>
+        <p className="text-muted">This usually takes 10 to 20 seconds.</p>
       </div>
     );
   }

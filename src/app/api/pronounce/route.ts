@@ -2,7 +2,7 @@ import { getPronunciations, PronounceError } from "@/lib/pronounce";
 import { getProvider } from "@/lib/provider";
 import { requestSchema } from "@/lib/schema";
 
-export const maxDuration = 30;
+export const maxDuration = 60;
 
 const MAX_BODY_CHARS = 4_000;
 

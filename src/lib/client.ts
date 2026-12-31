@@ -3,7 +3,7 @@ import type { PronounceOption } from "./schema";
 export type Option = PronounceOption;
 
 /** A little longer than the server allows itself. */
-const TIMEOUT_MS = 28_000;
+const TIMEOUT_MS = 48_000;
 
 /** Throws on any failure. The caller falls back to letting people type their own respelling. */
 export async function fetchOptions(

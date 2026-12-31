@@ -11,7 +11,7 @@ import {
 } from "./schema";
 
 /** Total time for the request, including any retry. */
-const DEADLINE_MS = 25_000;
+const DEADLINE_MS = 45_000;
 const ATTEMPTS = 2;
 
 const SYSTEM = `You work out how people's names are pronounced, and write each pronunciation so that a text-to-speech voice says it correctly.
@@ -25,7 +25,7 @@ Choosing the sounds:
 - If a language or region is given, weight it heavily. If a hint is given, every option should be consistent with it.
 - The first option is how most native speakers say this name. The others are other ways real people say it, or likely mix-ups about its sounds. Do not invent odd ones.
 - Every option must differ in a vowel or consonant that people can hear, and must have a different nativeScript or respelling from all the others. Moving only the stress is not enough.
-- In Indian names written in Latin letters, "a" may be a short or a long vowel and "zh" is its own sound. "d" is usually the soft dental द. In South Indian names "th" is usually the plain dental त, as in Kavitha कविता and Geetha गीता, or the soft द between vowels. It is rarely the breathy थ and never the English th in "think".
+- In Indian names written in Latin letters, "a" may be a short or a long vowel. In the first option, make a single "a" or "i" short unless you know the name is written with a long one in its own script; put a long version in a later option. "aa" and "ee" are long, and "zh" is its own sound. "d" is usually the soft dental द. In South Indian names "th" is usually the plain dental त, as in Kavitha कविता and Geetha गीता, or the soft द between vowels. It is rarely the breathy थ and never the English th in "think".
 
 ipa:
 - Decide this first, between slashes, with the stress marked, e.g. "/əˈnʌnðuː/". Then write the other fields to match it.
@@ -42,6 +42,7 @@ altScript:
 
 respelling:
 - A simple fallback in lowercase letters a to z, with a hyphen between syllables and a space between words, e.g. "a-none-dhoo". Never use capitals.
+- Include every sound of the name, starting with its first consonant. Write only the sounds: never add words such as "long".
 - Use a common, short English word for a syllable when it truly has that sound. Never use a word that changes the sound, or one that can be said two ways, such as read, live, lead, wind, tear, bow, row, close, use, does, dove or wound.
 - Never write "uh", "ah", "eh" or "oh", or end a syllable with a vowel and "h": voices may say the "h". Use "h" only for a real h sound, or in pairs such as "dh", "th", "sh" and "ch".
 - Write "dh" for the th in "this" and for the soft dental d of Indian names (ð or d̪ in ipa, द in Devanagari), so "a-none-dhoo", not "a-none-doo". Write a plain "d" only for a hard d. Write "th" for the dental t and for the th in "think".
@@ -67,7 +68,7 @@ function describe(error: unknown): string {
 
 async function requestOnce(
   client: Anthropic,
-  { model, extra }: Pick<NonNullable<ReturnType<typeof getProvider>>, "model" | "extra">,
+  { model, effort, extra }: NonNullable<ReturnType<typeof getProvider>>,
   input: PronounceRequest,
   signal: AbortSignal,
 ): Promise<PronounceResponse> {
@@ -75,12 +76,12 @@ async function requestOnce(
     {
       ...extra,
       model,
-      // Thinking counts toward this cap and is usually 1,000 to 1,500 tokens. Turning it off is
+      // Thinking counts toward this cap and is usually 1,000 to 3,500 tokens. Less thinking is
       // faster, but in testing it got names wrong.
-      max_tokens: 5000,
+      max_tokens: 8000,
       system: SYSTEM,
       messages: [{ role: "user", content: JSON.stringify(input) }],
-      output_config: { effort: "low", format: zodOutputFormat(modelOutputSchema) },
+      output_config: { effort, format: zodOutputFormat(modelOutputSchema) },
     },
     { signal },
   );

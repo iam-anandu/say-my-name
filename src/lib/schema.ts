@@ -24,12 +24,17 @@ export const requestSchema = z.object({
 
 export type PronounceRequest = z.infer<typeof requestSchema>;
 
-const modelScript = z
-  .object({
-    text: z.string().describe('The name as it sounds, e.g. "अनन्दु"'),
-    lang: z.string().describe('Language code for a voice that reads this script, e.g. "hi-IN"'),
-  })
-  .nullable();
+/**
+ * A new copy each time. A shared one is sent as a "$ref" with a description beside it, which most
+ * hosts of OpenAI models reject.
+ */
+const modelScript = () =>
+  z
+    .object({
+      text: z.string().describe('The name as it sounds, e.g. "अनन्दु"'),
+      lang: z.string().describe('Language code for a voice that reads this script, e.g. "hi-IN"'),
+    })
+    .nullable();
 
 /**
  * What the model is asked for. IPA comes first so the spellings are written to match it.
@@ -39,8 +44,8 @@ export const modelOutputSchema = z.object({
   options: z.array(
     z.object({
       ipa: z.string().describe('The reference sound, e.g. "/əˈnʌnðuː/"'),
-      nativeScript: modelScript.describe("Main non-Latin script, or null if none suits the name"),
-      altScript: modelScript.describe(
+      nativeScript: modelScript().describe("Main non-Latin script, or null if none suits the name"),
+      altScript: modelScript().describe(
         "The same sound in the script of the user's chosen language, or null if there is none or it is already used",
       ),
       respelling: z.string().describe('Simple lowercase Latin fallback, e.g. "a-none-dhoo"'),
@@ -90,9 +95,13 @@ const optionSchema = z
       .refine((value) => !PHONETIC.test(value), "Notes must be plain English"),
   })
   .transform((option) => {
-    const nativeScript = option.nativeScript ?? option.altScript;
-    const isSecond = option.altScript && option.altScript.text !== nativeScript?.text;
-    return { ...option, nativeScript, altScript: isSecond ? option.altScript : null };
+    // Devanagari is always the main script for Indian names, but models sometimes swap the two.
+    const swapped = /\p{Script=Devanagari}/u.test(option.altScript?.text ?? "");
+    const [main, second] = swapped
+      ? [option.altScript, option.nativeScript]
+      : [option.nativeScript, option.altScript];
+    const nativeScript = main ?? second;
+    return { ...option, nativeScript, altScript: second?.text === nativeScript?.text ? null : second };
   });
 
 export type PronounceOption = z.infer<typeof optionSchema>;

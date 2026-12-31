@@ -8,9 +8,28 @@ export const AUTHOR_NAME = "Anandu";
 /** TODO: replace with your real link before deploying. */
 export const AUTHOR_URL = "https://example.com";
 
-export const MODEL = "claude-haiku-5-5";
-/** The same model, as OpenRouter names it. */
-export const OPENROUTER_MODEL = "anthropic/claude-haiku-5.5";
+/**
+ * The AI model that suggests pronunciations. To switch, change this one word to "haiku" or "luna".
+ * Luna needs an OpenRouter key. Haiku works with either key.
+ */
+export const ACTIVE_MODEL: keyof typeof MODELS = "luna";
+
+/** Effort is how long the model thinks: more is slower and costs more, but gets more names right. */
+export const MODELS = {
+  luna: {
+    openRouter: "openai/gpt-6-luna",
+    anthropic: null,
+    effort: "medium",
+    // Tried first, in this order. The other hosts took up to twice as long in testing.
+    hosts: ["openai", "google-vertex"],
+  },
+  haiku: {
+    openRouter: "anthropic/claude-haiku-5.5",
+    anthropic: "claude-haiku-5-5",
+    effort: "low",
+    hosts: null,
+  },
+} as const;
 
 export const LIMITS = {
   name: 60,

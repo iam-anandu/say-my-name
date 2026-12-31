@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/pronounce/route";
+import { getProvider } from "@/lib/provider";
 import { goodOptions } from "./fixtures";
 
 // The real SDK runs; only the network is replaced.
@@ -82,8 +83,7 @@ const sentRequest = () => {
   return { url: String(url), headers: new Headers(init?.headers), body: JSON.parse(String(init?.body)) };
 };
 
-it("uses OpenRouter when only its key is set", async () => {
-  vi.stubEnv("ANTHROPIC_API_KEY", "");
+it("sends the active model to OpenRouter, even when an Anthropic key is also set", async () => {
   vi.stubEnv("OPENROUTER_API_KEY", "router-key");
   fetchMock.mockImplementation(async () => good());
   expect((await post({ name: "Anandu" })).status).toBe(200);
@@ -91,19 +91,32 @@ it("uses OpenRouter when only its key is set", async () => {
   const { url, headers, body } = sentRequest();
   expect(url).toBe("https://openrouter.ai/api/v1/messages");
   expect(headers.get("authorization")).toBe("Bearer router-key");
-  expect(body.model).toBe("anthropic/claude-haiku-5.5");
+  expect(body.model).toBe("openai/gpt-6-luna");
+  expect(body.output_config.effort).toBe("medium");
   expect(body.output_config.format.type).toBe("json_schema");
-  expect(body.provider).toEqual({ data_collection: "deny", require_parameters: true });
+  // Most hosts of OpenAI models reject a "$ref" that has anything beside it.
+  expect(JSON.stringify(body.output_config.format)).not.toMatch(/"\$ref":"[^"]*",|,"\$ref"/);
+  expect(body.provider).toEqual({
+    data_collection: "deny",
+    require_parameters: true,
+    order: ["openai", "google-vertex"],
+  });
 });
 
-it("prefers Anthropic when both keys are set, and never sends it the OpenRouter key", async () => {
+it("can switch back to Haiku, with either key", () => {
+  expect(getProvider("haiku")).toEqual({
+    client: { apiKey: "test-key" },
+    model: "claude-haiku-5-5",
+    effort: "low",
+  });
+  vi.stubEnv("ANTHROPIC_API_KEY", "");
   vi.stubEnv("OPENROUTER_API_KEY", "router-key");
-  fetchMock.mockImplementation(async () => good());
-  await post({ name: "Anandu" });
-  const { url, headers, body } = sentRequest();
-  expect(url).toBe("http://mock.invalid/v1/messages");
-  expect(headers.get("authorization")).toBe("Bearer test-key");
-  expect(body).not.toHaveProperty("provider");
+  expect(getProvider("haiku")).toMatchObject({
+    client: { authToken: "router-key" },
+    model: "anthropic/claude-haiku-5.5",
+    effort: "low",
+    extra: { provider: { data_collection: "deny", require_parameters: true } },
+  });
 });
 
 it("returns 503 when both keys are missing", async () => {

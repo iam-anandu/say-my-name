@@ -63,6 +63,8 @@ server.listen(0, "127.0.0.1", () => {
     env: {
       ...process.env,
       ANTHROPIC_API_KEY: "mock",
+      // Blank, so a real key in .env.local is never used here.
+      OPENROUTER_API_KEY: "",
       ANTHROPIC_BASE_URL: `http://127.0.0.1:${server.address().port}`,
     },
   });

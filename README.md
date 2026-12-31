@@ -59,7 +59,9 @@ Without an API key the app still works, but people type their own spelling.
 
 ## Change things
 
-- App name, description, footer link, model: `src/lib/config.ts`
+- App name, description, footer link: `src/lib/config.ts`
+- AI model: change `ACTIVE_MODEL` in `src/lib/config.ts` to `"luna"` (GPT-6 Luna, OpenRouter key only)
+  or `"haiku"` (Claude Haiku 5.5, either key)
 - All colours, including the favicon and preview image: `src/lib/theme.ts`. `npm test` fails if a
   combination is too hard to read.
 - Wording of the copied prompt: `src/lib/prompt.ts`

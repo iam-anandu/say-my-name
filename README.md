@@ -1,7 +1,7 @@
 # Say My Name
 
-A small web app that helps AI voice assistants say your name. Type a name, listen to four
-pronunciations, pick one, and copy a prompt for ChatGPT, Gemini, Claude or another assistant.
+A small web app that helps AI voice assistants say your name. Type a name, listen to up
+to six pronunciations, pick one, and copy a prompt for ChatGPT, Gemini, Claude or another assistant.
 
 The main method is native script: the prompt asks the assistant to say `अनन्दु` rather than guess
 from English letters. In early testing with one name in one voice app this was more reliable than
@@ -30,7 +30,7 @@ Needs Node 22 or newer.
 
 ```bash
 npm install
-npm run dev:mock           # no API key needed; always shows the same four samples for "Anandu"
+npm run dev:mock           # no API key needed; always shows the same six samples for "Anandu"
 npm run dev:mock -- fail   # shows what people see when the API is down
 ```
 

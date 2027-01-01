@@ -2,7 +2,7 @@ import type { PronounceOption } from "./schema";
 import { scriptLanguage, scriptName } from "./scripts";
 import { cleanText, normalizeRespelling } from "./text";
 
-/** native: the recommended script. alt: the script of the chosen language. respelling: Latin letters. */
+/** native: the main script. alt: the script of the chosen language. respelling: Latin letters. */
 export const SLOTS = ["native", "alt", "respelling"] as const;
 export type Slot = (typeof SLOTS)[number];
 
@@ -71,10 +71,8 @@ export function describeSlot(choice: Choice, slot: Slot) {
   };
 }
 
-/** "Recommended" is the best spelling available, whichever kind it is. */
 export function slotLabel(choice: Choice, slot: Slot): string {
-  if (slot === filledSlots(choice)[0]) return "Recommended";
-  if (slot === "respelling") return "Backup";
+  if (slot === "respelling") return filledSlots(choice)[0] === slot ? "English letters" : "Backup";
   return `${scriptName(choice[slot]) ?? "Other"} script`;
 }
 

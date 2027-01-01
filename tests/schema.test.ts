@@ -47,7 +47,7 @@ describe("optionsSchema", () => {
     expect(parse(latin).data?.options).toEqual(latin);
   });
 
-  it("needs four usable, different options, each with a plain respelling", () => {
+  it("needs at least four usable, different options, each with a plain respelling", () => {
     expect(valid(goodOptions.slice(0, 3))).toBe(false);
     expect(valid([goodOptions[0], ...goodOptions.slice(0, 3)])).toBe(false);
     expect(valid(withFirst({ respelling: undefined }))).toBe(false);
@@ -55,11 +55,11 @@ describe("optionsSchema", () => {
     expect(valid(withFirst({ note: "starts with ə" }))).toBe(false);
   });
 
-  it("uses the spare option when one is unusable or repeated, and never returns five", () => {
+  it("leaves out unusable and repeated options, and never returns more than six", () => {
+    const more = ["extra", "other", "third"].map((respelling) => ({ ...goodOptions[0], respelling }));
     const bad = { ...goodOptions[0], respelling: "ə" };
-    expect(parse([bad, ...goodOptions]).data?.options).toEqual(goodOptions);
-    expect(parse([goodOptions[0], ...goodOptions]).data?.options).toEqual(goodOptions);
-    expect(parse([...goodOptions, { ...goodOptions[0], respelling: "extra" }]).data?.options).toEqual(goodOptions);
+    expect(parse([bad, ...goodOptions, goodOptions[0]]).data?.options).toEqual(goodOptions);
+    expect(parse([...goodOptions, ...more]).data?.options).toEqual([...goodOptions, ...more.slice(0, 2)]);
   });
 
   it("tidies IPA, and drops it when it is not IPA", () => {

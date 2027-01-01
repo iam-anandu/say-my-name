@@ -1,5 +1,5 @@
 // Runs the app against a fake Anthropic API, so the whole flow can be tried without a key.
-// It always returns the same four options for "Anandu", whatever name you type.
+// It always returns the same six options for "Anandu", whatever name you type.
 // Fill in any language to also see the Malayalam script.
 //   npm run dev:mock           normal replies
 //   npm run dev:mock -- fail   every request fails
@@ -19,6 +19,8 @@ const options = [
   option("/əˈnʌnɖuː/", "अनण्डु", "അനണ്ഡു", "a-none-doo", "hard d as in 'do'; stress the middle part"),
   option("/ˈɑːnənðuː/", "आनन्दु", "ആനന്ദു", "aa-nun-dhoo", "starts with a long a as in 'father'; stress the first part"),
   option("/əˈnʌnθuː/", "अनन्थु", "അനന്ഥു", "a-none-thoo", "the last part starts like the th in 'think'; stress the middle part"),
+  option("/əˈnɑːnðuː/", "अनान्दु", "അനാന്ദു", "a-naan-dhoo", "long middle vowel as in 'father'; stress the middle part"),
+  option("/əˈneːnðuː/", "अनेन्दु", "അനേന്ദു", "a-nane-dhoo", "the middle part sounds like 'nane' in 'inane'; stress it"),
 ];
 
 const server = createServer((request, response) => {

@@ -48,10 +48,10 @@ describe("buildPrompt", () => {
 });
 
 describe("an Indian name", () => {
-  it("recommends the script and keeps the others available", () => {
+  it("puts the script first and keeps the others available", () => {
     expect(filledSlots(indian)).toEqual(["native", "alt", "respelling"]);
     expect(filledSlots(indian).map((slot) => slotLabel(indian, slot))).toEqual([
-      "Recommended",
+      "Hindi script",
       "Malayalam script",
       "Backup",
     ]);
@@ -68,10 +68,10 @@ describe("an Indian name", () => {
   });
 });
 
-it("recommends the respelling for a Latin-script name", () => {
+it("uses the respelling for a Latin-script name", () => {
   expect(filledSlots(latin)).toEqual(["respelling"]);
   expect(activeSlot(latin)).toBe("respelling");
-  expect(slotLabel(latin, "respelling")).toBe("Recommended");
+  expect(slotLabel(latin, "respelling")).toBe("English letters");
   expect(promptFor("Siobhán", latin)).toContain(`say it as "shi-vawn"`);
 });
 

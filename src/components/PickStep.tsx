@@ -1,7 +1,8 @@
 "use client";
 
+import { useRef } from "react";
 import type { Option } from "@/lib/client";
-import { ACTIVE_MODEL, LIMITS, MODELS } from "@/lib/config";
+import { ACTIVE_MODEL, FIRST_OPTIONS, LIMITS, MODELS } from "@/lib/config";
 import { chooseOption, describeSlot, filledSlots, slotLabel } from "@/lib/prompt";
 import type { Speech } from "@/lib/speech";
 import { Spelling } from "./Spelling";
@@ -10,7 +11,7 @@ import { Button, Field, Ipa, PlayButton, SpeechNote, StepHeading } from "./ui";
 export type Suggestions =
   | { status: "loading" }
   | { status: "failed"; busy: boolean }
-  | { status: "ready"; options: Option[] };
+  | { status: "ready"; options: Option[]; showAll?: boolean };
 
 export function PickStep({
   name,
@@ -19,6 +20,7 @@ export function PickStep({
   speech,
   onHintChange,
   onPick,
+  onShowAll,
   onRetry,
   onManual,
 }: {
@@ -28,9 +30,12 @@ export function PickStep({
   speech: Speech;
   onHintChange: (hint: string) => void;
   onPick: (option: Option) => void;
+  onShowAll: () => void;
   onRetry: () => void;
   onManual: () => void;
 }) {
+  const firstExtra = useRef<HTMLLIElement>(null);
+
   if (suggestions.status === "loading") {
     return (
       <div className="space-y-6" role="status">
@@ -68,6 +73,15 @@ export function PickStep({
     );
   }
 
+  const { options, showAll } = suggestions;
+  const hidden = showAll ? 0 : Math.max(0, options.length - FIRST_OPTIONS);
+
+  function showMore() {
+    onShowAll();
+    // The button goes away, so move keyboard and screen reader focus to the first new one.
+    requestAnimationFrame(() => firstExtra.current?.focus({ preventScroll: true }));
+  }
+
   return (
     <div className="space-y-6">
       <div className="space-y-2">
@@ -79,10 +93,15 @@ export function PickStep({
         <SpeechNote speech={speech} />
       </div>
       <ul className="border-t-2 border-ink">
-        {suggestions.options.map((option, index) => {
+        {options.slice(0, options.length - hidden).map((option, index) => {
           const choice = chooseOption(option);
           return (
-            <li key={index} className="space-y-3 border-b-2 border-ink py-5">
+            <li
+              key={index}
+              ref={index === FIRST_OPTIONS ? firstExtra : undefined}
+              tabIndex={index === FIRST_OPTIONS ? -1 : undefined}
+              className="space-y-3 border-b-2 border-ink py-5"
+            >
               {filledSlots(choice).map((slot, position) => {
                 const id = `option-${index}-${slot}`;
                 const { spoken, lang } = describeSlot(choice, slot);
@@ -120,6 +139,11 @@ export function PickStep({
           );
         })}
       </ul>
+      {hidden > 0 && (
+        <Button look="outline" className="w-full" onClick={showMore}>
+          Show {hidden} more
+        </Button>
+      )}
       <details className="group rounded-xl border-2 border-ink">
         <summary className="flex min-h-13 cursor-pointer items-center justify-between rounded-xl px-4 text-lg font-bold">
           None of these

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { LIMITS, OPTION_COUNT } from "./config";
+import { LIMITS, MAX_OPTIONS, MIN_OPTIONS } from "./config";
 import { hasLatin, scriptLanguage } from "./scripts";
 import { cleanText, normalizeRespelling, removeSilentH, writeHalfN } from "./text";
 
@@ -46,7 +46,7 @@ export const modelOutputSchema = z.object({
       ipa: z.string().describe('The reference sound, e.g. "/əˈnʌnðuː/"'),
       nativeScript: modelScript().describe("Main non-Latin script, or null if none suits the name"),
       altScript: modelScript().describe(
-        "The same sound in the script of the user's chosen language, or null if there is none or it is already used",
+        "The same sound in the script of the user's chosen language, or null if it has none",
       ),
       respelling: z.string().describe('Simple lowercase Latin fallback, e.g. "a-none-dhoo"'),
       note: z
@@ -111,8 +111,8 @@ const spellingKey = ({ nativeScript, respelling }: PronounceOption) =>
   `${nativeScript?.text ?? ""}/${respelling.replace(/[^a-z]/g, "")}`;
 
 /**
- * Keeps the first four usable, different options. One bad option should not cost people the rest,
- * so the model is asked for a spare. Fewer than four left means the reply is rejected.
+ * Keeps the usable, different options, so one bad one does not cost people the rest. The reply is
+ * rejected only if too few are left.
  */
 export const optionsSchema = z
   .object({ options: z.array(z.unknown()) })
@@ -122,8 +122,8 @@ export const optionsSchema = z
       const option = optionSchema.safeParse(raw).data;
       if (option && !kept.has(spellingKey(option))) kept.set(spellingKey(option), option);
     }
-    return { options: [...kept.values()].slice(0, OPTION_COUNT) };
+    return { options: [...kept.values()].slice(0, MAX_OPTIONS) };
   })
-  .refine(({ options }) => options.length === OPTION_COUNT, "Too few usable options");
+  .refine(({ options }) => options.length >= MIN_OPTIONS, "Too few usable options");
 
 export type PronounceResponse = z.infer<typeof optionsSchema>;

@@ -1,6 +1,6 @@
 /** Non-Latin scripts: the usual language for each, and other languages that share it. */
 const SCRIPTS: { name: string; lang: string; pattern: RegExp; alsoUsedBy?: string[] }[] = [
-  { name: "Devanagari", lang: "hi-IN", pattern: /\p{Script=Devanagari}/u, alsoUsedBy: ["mr", "ne", "sa", "kok"] },
+  { name: "Hindi", lang: "hi-IN", pattern: /\p{Script=Devanagari}/u, alsoUsedBy: ["mr", "ne", "sa", "kok"] },
   { name: "Malayalam", lang: "ml-IN", pattern: /\p{Script=Malayalam}/u },
   { name: "Tamil", lang: "ta-IN", pattern: /\p{Script=Tamil}/u },
   { name: "Telugu", lang: "te-IN", pattern: /\p{Script=Telugu}/u },

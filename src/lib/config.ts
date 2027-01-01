@@ -42,4 +42,8 @@ export const LIMITS = {
   note: 160,
 } as const;
 
-export const OPTION_COUNT = 4;
+/** People see up to MAX suggestions. A reply with fewer than MIN usable ones is rejected. */
+export const MAX_OPTIONS = 6;
+export const MIN_OPTIONS = 4;
+/** How many suggestions show before "Show more". */
+export const FIRST_OPTIONS = 4;

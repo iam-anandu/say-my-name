@@ -109,6 +109,9 @@ export function NameApp() {
               setManual(false);
               goTo("prompt");
             }}
+            onShowAll={() =>
+              suggestions.status === "ready" && setSuggestions({ ...suggestions, showAll: true })
+            }
             onRetry={suggest}
             onManual={typeOwn}
           />

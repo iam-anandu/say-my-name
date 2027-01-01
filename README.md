@@ -16,7 +16,6 @@ Next.js (App Router), TypeScript, Tailwind CSS. No database and no accounts.
 - [x] Add `OPENROUTER_API_KEY` to `.env.local` and check that real suggestions work
 - [ ] Test real names with the key, Indian and non-Indian, and check the scripts and IPA
 - [ ] Check the Malayalam sample spellings in `scripts/dev-mock.mjs`
-- [ ] Replace the `example.com` footer link (`AUTHOR_URL` in `src/lib/config.ts`)
 - [ ] Set a credit limit on the live key
 - [ ] Import the repo in Vercel and add the key ([steps](#deploy-to-vercel))
 - [ ] Add the [rate limit](#rate-limiting)
@@ -58,7 +57,7 @@ Without an API key the app still works, but people type their own spelling.
 
 ## Change things
 
-- App name, description, footer link: `src/lib/config.ts`
+- App name, description, footer name: `src/lib/config.ts`
 - AI model: change `ACTIVE_MODEL` in `src/lib/config.ts` to `"luna"` (GPT-6 Luna, OpenRouter key only)
   or `"haiku"` (Claude Haiku 5.5, either key)
 - All colours, including the favicon and preview image: `src/lib/theme.ts`. `npm test` fails if a

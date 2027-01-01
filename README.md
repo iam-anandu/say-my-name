@@ -16,9 +16,8 @@ Next.js (App Router), TypeScript, Tailwind CSS. No database and no accounts.
 - [x] Add `OPENROUTER_API_KEY` to `.env.local` and check that real suggestions work
 - [ ] Test real names with the key, Indian and non-Indian, and check the scripts and IPA
 - [ ] Check the Malayalam sample spellings in `scripts/dev-mock.mjs`
-- [x] Merge `v3-native-script` into `main` and tag it `v3.0.0`
 - [ ] Replace the `example.com` footer link (`AUTHOR_URL` in `src/lib/config.ts`)
-- [ ] Set a monthly spending limit with the API provider
+- [ ] Set a credit limit on the live key
 - [ ] Import the repo in Vercel and add the key ([steps](#deploy-to-vercel))
 - [ ] Add the [rate limit](#rate-limiting)
 - [ ] Open the live link inside Instagram on a phone, and check sound and copying
@@ -71,19 +70,44 @@ Without an API key the app still works, but people type their own spelling.
 
 ## Deploy to Vercel
 
-1. Push the project to a Git repository and import it in Vercel. The defaults work.
-2. In Settings, Environment Variables, add `OPENROUTER_API_KEY` (or `ANTHROPIC_API_KEY`).
-3. Deploy, then add the rate limit below **before sharing the link**.
+Vercel puts the `main` branch live, so merge your work into `main` and push it first.
+
+1. **Make a key for the live site.** At [OpenRouter](https://openrouter.ai/settings/keys), create a
+   second key just for Vercel and give it a credit limit. One lookup costs about $0.0012, so $5
+   covers about 4,000. When the credit runs out, people can still type their own spelling.
+2. **Import the project.** Sign in to [Vercel](https://vercel.com/new) with GitHub and import this
+   repository. If it is not in the list, choose **Adjust GitHub App Permissions** and add it.
+3. **Add the key before deploying.** Keep the default build settings. Under **Environment
+   Variables**, add `OPENROUTER_API_KEY` with the new key as its value. If asked for a type, choose
+   **Secret**.
+4. **Deploy.** Press **Deploy**, wait for it to finish and open the site's address. Look up one
+   name to check that suggestions load.
+5. **Add the [rate limit](#rate-limiting)** before sharing the link.
+6. **Test on a phone.** Open the link inside Instagram, then check sound and copying.
+
+Use the site's main address (`something.vercel.app`), not the longer one for a single deployment,
+which can ask visitors to sign in to Vercel.
+
+After that, every push to `main` updates the site. To undo a bad update, open **Deployments** in
+Vercel, find the last good one and promote it to production.
+
+| Problem | Try this |
+| --- | --- |
+| "Suggestions aren't loading" on every name | Check the variable's name, then open **Deployments**, the **...** menu, **Redeploy**. Changes to variables only reach new deployments. |
+| Still not loading | Look for lines starting `pronounce:` in the project's **Logs**. `api_401` means a wrong key, `api_402` or `api_403` usually means the credit or the key's limit has run out, `timeout` means the AI was too slow. |
+| An old version is live | Check that your changes are merged into `main` and pushed. |
 
 ## Rate limiting
 
 The app has no limit of its own, because in-memory counters do not work on serverless. Use Vercel
 Firewall, which offers rate limiting on all plans ([docs](https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting)):
 
-1. Open the project in Vercel, then **Firewall**, **Configure**, **+ New Rule**.
+1. Open the project in Vercel, then **Firewall** in the sidebar, **Configure**, **+ New Rule**.
 2. If **Request Path** **Equals** `/api/pronounce`.
 3. Then **Rate Limit**, fixed window, 60 seconds, 20 requests, key: IP address, action 429.
-4. **Save Rule**, **Review Changes**, **Publish**.
+4. **Save Rule**, **Review Changes**, **Publish**. It does nothing until you publish.
+
+The free Hobby plan allows one rate limit rule per project, which is all this app needs.
 
 Mobile networks often put many people behind one IP address, so a much lower limit could block
 real visitors. Vercel counts per region, and determined people can change IP address, so also set
